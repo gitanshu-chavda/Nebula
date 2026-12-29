@@ -1,0 +1,124 @@
+"""PDF text reader using PyMuPDF with automatic OCR fallback for scanned pages."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Optional
+
+import pymupdf
+
+from src.config import OCR_DPI, OCR_MIN_TEXT_CHARS
+from src.extraction.ocr_engine import run_ocr
+from src.preprocessing.cleaner import preprocess_image_array, preprocess_text
+from src.preprocessing.image_cleaner import pil_or_bytes_to_cv2
+
+
+class CorruptedPdfError(ValueError):
+    """Raised when a PDF cannot be opened or decoded."""
+
+
+@dataclass
+class PdfReadResult:
+    """Extracted text and provenance across all PDF pages."""
+
+    text: str
+    page_count: int
+    extraction_method: str  # "pymupdf_text", "tesseract_ocr", or "hybrid_pymupdf_ocr"
+    ocr_avg_confidence: Optional[float] = None
+    word_confidences: dict[str, float] = field(default_factory=dict)
+    artifact_paths: list[str] = field(default_factory=list)
+
+
+def read_pdf(
+    pdf_path: Path,
+    *,
+    preprocess: bool = True,
+    artifact_dir: Optional[Path] = None,
+    dpi: int = OCR_DPI,
+    min_text_chars: int = OCR_MIN_TEXT_CHARS,
+) -> PdfReadResult:
+    """Extract text from a PDF, routing sparse/scanned pages to Tesseract OCR."""
+    try:
+        doc = pymupdf.open(str(pdf_path))
+    except Exception as exc:  # pragma: no cover - PyMuPDF raises multiple error types
+        raise CorruptedPdfError(f"Could not open PDF '{pdf_path.name}': {exc}") from exc
+
+    try:
+        page_count = len(doc)
+        if page_count == 0:
+            raise CorruptedPdfError(f"PDF '{pdf_path.name}' contains zero pages.")
+
+        page_texts: list[str] = []
+        used_embedded = False
+        used_ocr = False
+        ocr_confs: list[float] = []
+        merged_word_confs: dict[str, list[float]] = {}
+        artifacts: list[str] = []
+
+        for page_index in range(page_count):
+            page = doc[page_index]
+            embedded = (page.get_text("text") or "").strip()
+
+            if len(embedded) >= min_text_chars:
+                used_embedded = True
+                if preprocess:
+                    save_txt = (
+                        artifact_dir / f"{pdf_path.stem}_p{page_index + 1}.txt"
+                        if artifact_dir is not None
+                        else None
+                    )
+                    cleaned = preprocess_text(embedded, save_path=save_txt)
+                    if save_txt is not None:
+                        artifacts.append(str(save_txt))
+                    page_texts.append(cleaned)
+                else:
+                    page_texts.append(embedded)
+            else:
+                used_ocr = True
+                pixmap = page.get_pixmap(dpi=dpi, alpha=False)
+                img = pil_or_bytes_to_cv2(pixmap.tobytes("png"))
+
+                if preprocess:
+                    save_img = (
+                        artifact_dir / f"{pdf_path.stem}_p{page_index + 1}.png"
+                        if artifact_dir is not None
+                        else None
+                    )
+                    clean_res = preprocess_image_array(img, save_path=save_img)
+                    ocr_input = clean_res.image
+                    if save_img is not None:
+                        artifacts.append(str(save_img))
+                else:
+                    ocr_input = img
+
+                ocr_res = run_ocr(ocr_input)
+                ocr_confs.append(ocr_res.avg_confidence)
+                for word, conf in ocr_res.word_confidences.items():
+                    merged_word_confs.setdefault(word, []).append(conf)
+
+                text = preprocess_text(ocr_res.text) if preprocess else ocr_res.text
+                page_texts.append(text)
+
+        if used_embedded and used_ocr:
+            method = "hybrid_pymupdf_ocr"
+        elif used_ocr:
+            method = "tesseract_ocr"
+        else:
+            method = "pymupdf_text"
+
+        avg_ocr = round(sum(ocr_confs) / len(ocr_confs), 4) if ocr_confs else None
+        final_word_confs = {
+            w: round(sum(vs) / len(vs), 4) for w, vs in merged_word_confs.items()
+        }
+
+        return PdfReadResult(
+            text="\n\n".join(t for t in page_texts if t).strip(),
+            page_count=page_count,
+            extraction_method=method,
+            ocr_avg_confidence=avg_ocr,
+            word_confidences=final_word_confs,
+            artifact_paths=artifacts,
+        )
+    finally:
+        doc.close()

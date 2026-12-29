@@ -3,3 +3,7 @@ pandas
 pillow
 pytest
 python-dotenv
+pymupdf
+opencv-python
+pytesseract
+pydantic
