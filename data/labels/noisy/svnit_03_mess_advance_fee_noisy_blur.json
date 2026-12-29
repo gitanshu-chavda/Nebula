@@ -1,0 +1,59 @@
+{
+  "_meta": {
+    "sample_id": "svnit_03_mess_advance_fee_noisy_blur",
+    "seed_source": "data/raw/custom/svnit_03_mess_advance_fee.pdf",
+    "noise_notes": "mild Gaussian blur + JPEG quality=38",
+    "verified_by_human": true,
+    "notes": "Real SVNIT scanned image-only PDF. Handwritten number 2280. REAL-WORLD TYPO: printed header Date says 09-12-2025, while handwritten signatures say 09.12.2026 / 9/12/26 and fee window is Jan-Feb 2027!"
+  },
+  "fields": {
+    "notice_id": "Hostel Section/2280/2026-27",
+    "title": "ONLINE PAYMENT OF MESS ADVANCE FEE (EVEN SEMESTER, A.Y.2026-27)",
+    "issuing_department": "Hostel Section",
+    "issue_date": "2025-12-09",
+    "event_date": "2027-01-04",
+    "event_time": null,
+    "venue": null,
+    "venues": [],
+    "deadline_date": "2027-01-20",
+    "deadlines": [
+      {
+        "date": "2027-01-20",
+        "label": "Without fine"
+      },
+      {
+        "date": "2027-01-31",
+        "label": "With fine of Rs. 1000/-"
+      },
+      {
+        "date": "2027-02-15",
+        "label": "With fine of Rs. 2000/-"
+      }
+    ],
+    "all_dates": [
+      "2025-12-09",
+      "2027-01-04",
+      "2027-01-20",
+      "2027-01-21",
+      "2027-01-31",
+      "2027-02-01",
+      "2027-02-15"
+    ],
+    "target_audience": "All hostel residents (Ph.D, M.Tech, MBA, B.Tech and M.Sc)",
+    "category": "deadline",
+    "secondary_categories": [
+      "academic"
+    ],
+    "references_notice_id": null,
+    "contact_info": null,
+    "reference_urls": [
+      "https://mis.svnit.ac.in/MISPAY/"
+    ],
+    "document_language": "en",
+    "action_items": [
+      "Pay Mess Advance fee via Online MIS portal (https://mis.svnit.ac.in/MISPAY/)",
+      "Enter Admission No. as user name and password",
+      "Pay without fine by 20-01-2027"
+    ]
+  }
+}

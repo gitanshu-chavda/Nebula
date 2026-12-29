@@ -41,6 +41,12 @@ from src.schemas import CORE_FIELD_NAMES
 def _empty_label_template(sample_id: str, note: str) -> dict[str, Any]:
     fields: dict[str, Any] = {name: None for name in CORE_FIELD_NAMES}
     fields["action_items"] = []
+    fields["venues"] = []
+    fields["deadlines"] = []
+    fields["all_dates"] = []
+    fields["secondary_categories"] = []
+    fields["reference_urls"] = []
+    fields["document_language"] = "unknown"
     return {
         "_meta": {
             "sample_id": sample_id,

@@ -51,3 +51,19 @@ def test_validate_notice_warns_on_chronology_and_missing_corrigendum_ref() -> No
     assert report.is_valid is True
     assert any("chronology" in w for w in report.warnings)
     assert any("corrigendum" in w for w in report.warnings)
+
+
+def test_validate_notice_warns_on_suspected_year_typo_and_hindi_ocr() -> None:
+    record = NoticeFields(
+        notice_id="Hostel Section/2280/2026-27",
+        title="Mess Advance Fee Notice",
+        issue_date="2025-12-09",
+        event_date="2027-01-04",
+        deadline_date="2027-01-20",
+        all_dates=["2025-12-09", "2027-01-04", "2027-01-20", "2027-01-31", "2027-02-15"],
+        document_language="hi+en",
+    )
+    report = validate_notice(record)
+    assert report.is_valid is True
+    assert any("year typo" in w for w in report.warnings)
+    assert any("Hindi script" in w for w in report.warnings)

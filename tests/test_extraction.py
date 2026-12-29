@@ -48,9 +48,13 @@ def test_parse_notice_fields_full_corrigendum() -> None:
     assert fields.category == "corrigendum"
     assert fields.contact_info == "examcell@demo-univ.edu | +91-98765-43210"
     assert fields.action_items == ["Bring institute ID card", "Submit printed lab record"]
+    assert fields.document_language == "en"
+    assert set(fields.all_dates) == {"2026-12-12", "2026-12-18", "2026-12-22"}
 
     assert set(conf.keys()) == set(CORE_FIELD_NAMES)
-    assert all(0.0 < conf[k] <= 0.99 for k in CORE_FIELD_NAMES)
+    assert all(0.0 <= conf[k] <= 0.99 for k in CORE_FIELD_NAMES)
+    assert conf["notice_id"] > 0.0
+    assert conf["document_language"] > 0.0
 
 
 def test_parse_notice_fields_missing_optional_fields_score_zero() -> None:

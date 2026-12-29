@@ -136,8 +136,14 @@ def test_evaluator_shows_preprocessing_gain_on_noisy_text(tmp_path: Path) -> Non
                     "deadline_date": None,
                     "target_audience": None,
                     "category": "general",
+                    "secondary_categories": [],
                     "references_notice_id": None,
                     "contact_info": None,
+                    "reference_urls": [],
+                    "document_language": "en",
+                    "all_dates": ["2026-12-10"],
+                    "venues": ["Main Hall"],
+                    "deadlines": [],
                     "action_items": [],
                 }
             }

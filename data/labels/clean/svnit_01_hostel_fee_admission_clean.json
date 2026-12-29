@@ -1,0 +1,45 @@
+{
+  "_meta": {
+    "sample_id": "svnit_01_hostel_fee_admission_clean",
+    "seed_source": "data/raw/custom/svnit_01_hostel_fee_admission.pdf",
+    "noise_notes": "unmodified copy of seed notice",
+    "verified_by_human": true,
+    "notes": "Real SVNIT scanned image-only PDF. Handwritten notice number 2325; embedded table, portal screenshot, and handwritten signature dates (23/12/26)."
+  },
+  "fields": {
+    "notice_id": "Hostel Section/2325/2026-27",
+    "title": "Payment of Hostel Fee for Hostel Admission",
+    "issuing_department": "Hostel Section",
+    "issue_date": "2026-12-22",
+    "event_date": "2027-01-04",
+    "event_time": "11:00 AM",
+    "venue": "Gajjar Bhavan, Mother Teresa Bhavan",
+    "venues": [
+      "Gajjar Bhavan",
+      "Mother Teresa Bhavan"
+    ],
+    "deadline_date": null,
+    "deadlines": [],
+    "all_dates": [
+      "2026-12-22",
+      "2027-01-04"
+    ],
+    "target_audience": "All the Ph.D 1st Year Students (Girls & Boys), Even Semester, Academic Year 2026-27",
+    "category": "academic",
+    "secondary_categories": [],
+    "references_notice_id": null,
+    "contact_info": null,
+    "reference_urls": [
+      "https://mis.svnit.ac.in/MISPAY/"
+    ],
+    "document_language": "en",
+    "action_items": [
+      "Make payment of hostel fee through Online MIS portal (https://mis.svnit.ac.in/MISPAY/)",
+      "Copy of course registration form for Ph.D students",
+      "Photocopy of Institute Admission Fee Receipt issued by Account Section of SVNIT",
+      "Photocopy of Hostel Admission Fee Receipt",
+      "Recent Four passport size colour photographs",
+      "Photocopy of Address proof (Aadhar Card, Voter ID Card, Passport)"
+    ]
+  }
+}

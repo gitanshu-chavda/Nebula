@@ -1,0 +1,42 @@
+{
+  "_meta": {
+    "sample_id": "svnit_05_mech_project_exam_clean",
+    "seed_source": "data/raw/custom/svnit_05_mech_project_exam.pdf",
+    "noise_notes": "unmodified copy of seed notice",
+    "verified_by_human": false,
+    "notes": "Real SVNIT embedded-text digital PDF (visually rotated 90 deg CCW!). Real typo 'cnducted'. Missing notice_id and issue_date. Multiple examiners/phones and two exam rooms."
+  },
+  "fields": {
+    "notice_id": null,
+    "title": "Revised Project Examination",
+    "issuing_department": "Department of Mechanical Engineering",
+    "issue_date": null,
+    "event_date": "2026-12-07",
+    "event_time": "02:30 PM - 05:00 PM",
+    "venue": "ARC-703, HOD Office Room",
+    "venues": [
+      "ARC-703",
+      "HOD Office Room"
+    ],
+    "deadline_date": null,
+    "deadlines": [],
+    "all_dates": [
+      "2026-12-07"
+    ],
+    "target_audience": "All the B. Tech.-VIIth Sem. (Mechanical) students",
+    "category": "exam",
+    "secondary_categories": [
+      "corrigendum"
+    ],
+    "references_notice_id": null,
+    "contact_info": "9879564861 | 9099573650 | 9752698355 | 9924914599 | 8347888897 | 7696896429",
+    "reference_urls": [],
+    "document_language": "en",
+    "action_items": [
+      "From each batch at least one student should bring a laptop along with a suitable VGA to HDMI converter",
+      "Students should come to the examination with N copies of the project report duly signed by their supervisor",
+      "One copy duly signed by all examiners should be submitted to the DoME office and 1 soft copy to Institute Library",
+      "The allocated venue of the examination may change in case of any unavoidable circumstances"
+    ]
+  }
+}

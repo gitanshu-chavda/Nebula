@@ -61,13 +61,16 @@ def _upscale_if_small(gray: np.ndarray, min_width: int = 1400, max_scale: float 
 
 
 def _normalize_illumination(gray: np.ndarray) -> tuple[np.ndarray, bool]:
-    """Remove uneven shadows/gradients via morphological/Gaussian background division."""
-    kernel_size = max(31, (min(gray.shape[:2]) // 20) | 1)
-    kernel_size = min(kernel_size, 101)
-    background = cv2.GaussianBlur(gray, (kernel_size, kernel_size), 0)
-    # Check if lighting is genuinely uneven before normalizing
+    """Remove uneven shadows/gradients via Gaussian background division."""
+    kernel_size = max(41, (min(gray.shape[:2]) // 16) | 1)
+    kernel_size = min(kernel_size, 121)
+    # Estimate smooth illumination field (use median-ish dilation first so text doesn't darken bg)
+    dil_k = cv2.getStructuringElement(cv2.MORPH_RECT, (15, 15))
+    bg_est = cv2.dilate(gray, dil_k)
+    background = cv2.GaussianBlur(bg_est, (kernel_size, kernel_size), 0)
     bg_std = float(np.std(background))
-    if bg_std < 8.0:
+    # Only normalize when background lighting genuinely varies (e.g., phone photo shadows)
+    if bg_std < 12.0:
         return gray, False
     background = np.clip(background, 1, 255).astype(np.float32)
     normalized = np.clip((gray.astype(np.float32) / background) * 245.0, 0, 255).astype(np.uint8)
@@ -161,10 +164,31 @@ def rotate_image(image: np.ndarray, angle_deg: float) -> np.ndarray:
     )
 
 
+def rotate_right_angle(image: np.ndarray, angle_cw_deg: int) -> np.ndarray:
+    """Losslessly rotate an image clockwise by 90, 180, or 270 degrees."""
+    norm = angle_cw_deg % 360
+    if norm == 90:
+        return cv2.rotate(image, cv2.ROTATE_90_CLOCKWISE)
+    if norm == 180:
+        return cv2.rotate(image, cv2.ROTATE_180)
+    if norm == 270:
+        return cv2.rotate(image, cv2.ROTATE_90_COUNTERCLOCKWISE)
+    return image
+
+
 def _needs_denoising(gray: np.ndarray) -> bool:
-    """Estimate high-frequency noise using Laplacian variance ratio heuristic."""
-    lap_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
-    return lap_var > 650.0
+    """Detect impulsive salt-and-pepper noise even on faded, low-contrast scans."""
+    median = cv2.medianBlur(gray, 3)
+    diff = cv2.absdiff(gray, median)
+    # Relative threshold catches salt/pepper spikes even after contrast compression
+    gray_std = float(np.std(gray))
+    spike_thresh = max(35.0, min(95.0, 2.2 * gray_std))
+    spike_ratio = float(np.mean(diff > spike_thresh))
+    if spike_ratio > 0.008:
+        return True
+    # Also trigger for high-variance low-contrast grainy scans (extreme pixel outliers)
+    p99 = float(np.percentile(diff, 99.2))
+    return p99 > max(55.0, 2.5 * gray_std)
 
 
 def clean_image(
@@ -205,8 +229,12 @@ def clean_image(
     if _needs_denoising(gray):
         gray = cv2.medianBlur(gray, 3)
         steps.append("median_denoise")
-    else:
-        gray = cv2.bilateralFilter(gray, d=5, sigmaColor=35, sigmaSpace=35)
+        # Gentle unsharp mask restores crisp digit strokes after median filtering
+        blur = cv2.GaussianBlur(gray, (0, 0), 1.0)
+        gray = cv2.addWeighted(gray, 1.35, blur, -0.35, 0)
+        steps.append("unsharp_mask")
+    elif float(np.std(gray)) < 75.0:
+        gray = cv2.bilateralFilter(gray, d=5, sigmaColor=25, sigmaSpace=25)
         steps.append("bilateral_denoise")
 
     angle_deg = 0.0
@@ -219,15 +247,14 @@ def clean_image(
 
     processed = gray
     if enable_threshold:
-        # Adaptive thresholding handles residual shadows; Otsu handles crisp bimodal scans
         if shadow_normalized:
             processed = cv2.adaptiveThreshold(
                 gray,
                 255,
                 cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
                 cv2.THRESH_BINARY,
-                31,
-                11,
+                41,
+                15,
             )
             steps.append("adaptive_threshold")
         else:

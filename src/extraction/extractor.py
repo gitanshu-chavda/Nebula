@@ -13,8 +13,8 @@ from typing import Callable, Optional
 from src.config import classify_extension
 from src.extraction.field_parser import parse_notice_fields
 from src.extraction.ocr_engine import run_ocr
-from src.extraction.pdf_reader import read_pdf
-from src.preprocessing.cleaner import preprocess_image_file, preprocess_text
+from src.extraction.pdf_reader import _run_preprocessed_ocr, read_pdf
+from src.preprocessing.cleaner import preprocess_text
 from src.preprocessing.image_cleaner import load_image_cv2
 from src.schemas import NoticeFields
 
@@ -110,14 +110,12 @@ def _read_image_file(
     artifacts: list[str] = []
     if preprocess:
         save_img = artifact_dir / f"{file_path.stem}.png" if artifact_dir is not None else None
-        clean_res = preprocess_image_file(file_path, save_path=save_img)
-        ocr_input = clean_res.image
+        ocr_res = _run_preprocessed_ocr(load_image_cv2(file_path), save_path=save_img)
         if save_img is not None:
             artifacts.append(str(save_img))
     else:
-        ocr_input = load_image_cv2(file_path)
+        ocr_res = run_ocr(load_image_cv2(file_path))
 
-    ocr_res = run_ocr(ocr_input)
     text = preprocess_text(ocr_res.text) if preprocess else ocr_res.text
     if not text.strip():
         raise ValueError(f"No readable text detected by OCR in image: {file_path.name}")

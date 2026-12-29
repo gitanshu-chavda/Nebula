@@ -27,6 +27,7 @@ EXACT_MATCH_FIELDS = frozenset(
         "event_date",
         "deadline_date",
         "category",
+        "document_language",
     }
 )
 FUZZY_TEXT_FIELDS = frozenset(
@@ -39,7 +40,8 @@ FUZZY_TEXT_FIELDS = frozenset(
         "contact_info",
     }
 )
-LIST_FIELDS = frozenset({"action_items"})
+EXACT_SET_FIELDS = frozenset({"all_dates", "secondary_categories", "reference_urls"})
+LIST_FIELDS = frozenset({"action_items", "venues", "deadlines"})
 
 FUZZY_PASS_THRESHOLD = 0.80
 LIST_PASS_THRESHOLD = 0.80
@@ -124,8 +126,49 @@ def compare_field(field_name: str, expected: Any, predicted: Any, *, pipeline_fa
     if pipeline_failed:
         return FieldScore(field_name, expected, predicted, False, 0.0, "error")
 
-    # Normalize empty containers / strings to None for scalar fields
+    # Normalize exact-set fields (e.g. ISO dates, URLs, secondary categories)
+    if field_name in EXACT_SET_FIELDS:
+        exp_set = {str(x).strip().lower().rstrip("/") for x in (expected or []) if str(x).strip()}
+        pred_set = {str(x).strip().lower().rstrip("/") for x in (predicted or []) if str(x).strip()}
+        if not exp_set and not pred_set:
+            return FieldScore(field_name, sorted(exp_set), sorted(pred_set), True, 1.0, "match_null")
+        if exp_set and not pred_set:
+            return FieldScore(field_name, sorted(exp_set), sorted(pred_set), False, 0.0, "missing")
+        if not exp_set and pred_set:
+            return FieldScore(field_name, sorted(exp_set), sorted(pred_set), False, 0.0, "hallucinated")
+        overlap = len(exp_set & pred_set)
+        precision = overlap / len(pred_set)
+        recall = overlap / len(exp_set)
+        f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
+        ok = f1 >= LIST_PASS_THRESHOLD
+        return FieldScore(field_name, sorted(exp_set), sorted(pred_set), ok, round(f1, 4), "match" if ok else "wrong")
+
+    # Normalize list fields (deadlines compare by ISO date; others by fuzzy token F1)
     if field_name in LIST_FIELDS:
+        if field_name == "deadlines":
+            exp_dates = {
+                (x["date"] if isinstance(x, dict) else getattr(x, "date", str(x))).strip()
+                for x in (expected or [])
+                if x
+            }
+            pred_dates = {
+                (x["date"] if isinstance(x, dict) else getattr(x, "date", str(x))).strip()
+                for x in (predicted or [])
+                if x
+            }
+            if not exp_dates and not pred_dates:
+                return FieldScore(field_name, [], [], True, 1.0, "match_null")
+            if exp_dates and not pred_dates:
+                return FieldScore(field_name, sorted(exp_dates), [], False, 0.0, "missing")
+            if not exp_dates and pred_dates:
+                return FieldScore(field_name, [], sorted(pred_dates), False, 0.0, "hallucinated")
+            overlap = len(exp_dates & pred_dates)
+            precision = overlap / len(pred_dates)
+            recall = overlap / len(exp_dates)
+            f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
+            ok = f1 >= LIST_PASS_THRESHOLD
+            return FieldScore(field_name, sorted(exp_dates), sorted(pred_dates), ok, round(f1, 4), "match" if ok else "wrong")
+
         exp_list = [str(x).strip() for x in (expected or []) if str(x).strip()]
         pred_list = [str(x).strip() for x in (predicted or []) if str(x).strip()]
         if not exp_list and not pred_list:
@@ -349,6 +392,7 @@ def evaluate_dataset(
         "comparison_rules": {
             "exact_match_fields": sorted(EXACT_MATCH_FIELDS),
             "fuzzy_text_fields": sorted(FUZZY_TEXT_FIELDS),
+            "exact_set_fields": sorted(EXACT_SET_FIELDS),
             "fuzzy_pass_threshold": FUZZY_PASS_THRESHOLD,
             "list_fields": sorted(LIST_FIELDS),
             "list_pass_threshold": LIST_PASS_THRESHOLD,

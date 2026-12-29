@@ -9,9 +9,13 @@ from typing import Optional
 import pymupdf
 
 from src.config import OCR_DPI, OCR_MIN_TEXT_CHARS
-from src.extraction.ocr_engine import run_ocr
+from src.extraction.ocr_engine import detect_coarse_rotation_cw, run_ocr, run_ocr_best_of
 from src.preprocessing.cleaner import preprocess_image_array, preprocess_text
-from src.preprocessing.image_cleaner import pil_or_bytes_to_cv2
+from src.preprocessing.image_cleaner import (
+    pil_or_bytes_to_cv2,
+    rotate_right_angle,
+    save_image_cv2,
+)
 
 
 class CorruptedPdfError(ValueError):
@@ -28,6 +32,27 @@ class PdfReadResult:
     ocr_avg_confidence: Optional[float] = None
     word_confidences: dict[str, float] = field(default_factory=dict)
     artifact_paths: list[str] = field(default_factory=list)
+
+
+def _run_preprocessed_ocr(img, save_path: Optional[Path] = None):
+    """Apply coarse OSD rotation then pick higher-confidence grayscale vs. binarized OCR."""
+    rot_cw = detect_coarse_rotation_cw(img)
+    oriented = rotate_right_angle(img, rot_cw) if rot_cw else img
+
+    gray_clean = preprocess_image_array(oriented, enable_deskew=True, enable_threshold=False)
+    bin_clean = preprocess_image_array(oriented, enable_deskew=True, enable_threshold=True)
+
+    best = run_ocr_best_of(
+        [
+            ("gray_deskew", gray_clean.image),
+            ("binarized_deskew", bin_clean.image),
+        ]
+    )
+    best.rotation_applied_deg = rot_cw
+    if save_path is not None:
+        winner_img = gray_clean.image if best.selected_variant == "gray_deskew" else bin_clean.image
+        save_image_cv2(winner_img, save_path)
+    return best
 
 
 def read_pdf(
@@ -85,14 +110,12 @@ def read_pdf(
                         if artifact_dir is not None
                         else None
                     )
-                    clean_res = preprocess_image_array(img, save_path=save_img)
-                    ocr_input = clean_res.image
+                    ocr_res = _run_preprocessed_ocr(img, save_path=save_img)
                     if save_img is not None:
                         artifacts.append(str(save_img))
                 else:
-                    ocr_input = img
+                    ocr_res = run_ocr(img)
 
-                ocr_res = run_ocr(ocr_input)
                 ocr_confs.append(ocr_res.avg_confidence)
                 for word, conf in ocr_res.word_confidences.items():
                     merged_word_confs.setdefault(word, []).append(conf)

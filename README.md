@@ -8,22 +8,28 @@ Nebula converts messy official notices (digital PDFs, plain text, skewed/blurred
 
 ---
 
-## Finalized Output Schema (13 Fields)
+## Finalized Output Schema (19 Fields)
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `notice_id` | `str \| null` | Unique notice/circular identifier (e.g., `ACAD/2026/042`) |
+| `notice_id` | `str \| null` | Unique notice/circular identifier (e.g., `Hostel Section/2325/2026-27`) |
 | `title` | `str \| null` | Subject / heading of the notice |
 | `issuing_department` | `str \| null` | Issuing office, cell, or department |
 | `issue_date` | `str \| null` | Publication date (normalized ISO `YYYY-MM-DD`) |
-| `event_date` | `str \| null` | Event or exam date (ISO `YYYY-MM-DD`) |
-| `event_time` | `str \| null` | Normalized time or range (e.g., `10:00 AM - 01:00 PM`) |
-| `venue` | `str \| null` | Location, hall, or room |
-| `deadline_date` | `str \| null` | Submission/action deadline (ISO `YYYY-MM-DD`) |
+| `event_date` | `str \| null` | Primary event, start, or exam date (ISO `YYYY-MM-DD`) |
+| `event_time` | `str \| null` | Normalized time or range (e.g., `02:30 PM - 05:00 PM`) |
+| `venue` | `str \| null` | Primary location, hall, or room string |
+| `venues` | `list[str]` | All active venues/rooms/Bhavans mentioned (excludes "closed" hostel lines) |
+| `deadline_date` | `str \| null` | Primary submission/action deadline (ISO `YYYY-MM-DD`) |
+| `deadlines` | `list[{date, label}]` | Structured deadline tiers (e.g., without fine vs. late-fine windows) |
+| `all_dates` | `list[str]` | All unique ISO dates extracted from the notice (used for year-typo checks) |
 | `target_audience` | `str \| null` | Intended recipients / eligible students |
 | `category` | `Literal \| null` | `exam`, `event`, `deadline`, `holiday`, `academic`, `corrigendum`, `general` |
-| `references_notice_id` | `str \| null` | Earlier notice amended or superseded (for Week 2 conflict detection) |
-| `contact_info` | `str \| null` | Email and/or phone number |
+| `secondary_categories` | `list[Literal]` | Additional applicable categories for hybrid notices (e.g., `["corrigendum"]`) |
+| `references_notice_id` | `str \| null` | Earlier notice amended or referenced (for Week 2 conflict detection) |
+| `contact_info` | `str \| null` | Email and/or phone number(s) |
+| `reference_urls` | `list[str]` | Official portal/reference URLs (e.g., MIS payment portal) |
+| `document_language` | `Literal` | Script detection: `en`, `hi`, `hi+en`, `unknown` |
 | `action_items` | `list[str]` | Required documents or action steps |
 
 Each run wraps these fields with `input_metadata`, `field_confidence` (`0.0–1.0` per field), `overall_confidence`, `validation` (`is_valid`, `errors`, `warnings`), `status`, and `error`.
@@ -47,7 +53,7 @@ Preprocessing (optional, preserves original file)
 Extraction (modular registry in src/extraction/extractor.py)
    ├── pdf_reader.py     (PyMuPDF text + auto OCR fallback for scanned pages)
    ├── ocr_engine.py     (Tesseract OCR with word-level confidences)
-   └── field_parser.py   (regex + heuristics -> 13 fields + confidence scores)
+   └── field_parser.py   (regex + heuristics -> 19 fields + confidence scores)
    │
    ▼
 Validation (src/validation/validator.py — Pydantic v2 + independent rules)
@@ -97,6 +103,14 @@ If Tesseract is installed outside `PATH`, copy `.env.example` to `.env` and set 
 
 ## Running the Pipeline & Evaluation
 
+### Launch the Streamlit Test Lab & Human Label Review UI
+```powershell
+.venv\Scripts\python.exe -m streamlit run app.py
+```
+- **Test & Demo tab:** upload any notice (or pick a dataset/seed notice), compare Baseline vs. Preprocessed side-by-side, inspect cleaned artifacts, validation flags, confidence bars, and download JSON.
+- **Human Label Review tab:** view each notice side-by-side with an editable 19-field form, validate dates automatically, save directly to `data/labels/`, and track human-verification progress.
+- **Evaluation Summary tab:** view and re-run the Baseline vs. Preprocessed comparison metrics.
+
 ### Single unseen file (with preprocessing + saved before/after artifacts)
 ```powershell
 .venv\Scripts\python.exe -m src.pipeline --input path/to/notice.pdf --save-preprocessed
@@ -124,7 +138,7 @@ If Tesseract is installed outside `PATH`, copy `.env.example` to `.env` and set 
 Before the mentor review, have a teammate (who did not write that module) verify:
 
 - [ ] Clean `.venv` install reproduces `pytest -v` with zero unexpected failures.
-- [ ] Running `--input` on an **unseen notice** outputs valid structured JSON conforming to the 13-field schema.
+- [ ] Running `--input` on an **unseen notice** outputs valid structured JSON conforming to the 19-field schema.
 - [ ] Running with `--save-preprocessed` creates readable debug artifacts under `artifacts/preprocessed/` while leaving the original raw input byte-for-byte unchanged.
 - [ ] Running on an **empty file**, **corrupted PDF**, and **unsupported extension** (e.g. `.zip`) returns structured JSON with `"status": "error"` and clear error codes (no uncaught tracebacks).
 - [ ] Running `--eval` uses the exact same labelled samples and comparison rules for both baseline and preprocessed passes, counts missing/wrong/hallucinated fields as errors, and writes `reports/eval_summary.json`.

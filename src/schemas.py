@@ -16,6 +16,8 @@ NoticeCategory = Literal[
     "general",
 ]
 
+DocumentLanguage = Literal["en", "hi", "hi+en", "unknown"]
+
 NOTICE_CATEGORIES: tuple[str, ...] = (
     "exam",
     "event",
@@ -34,17 +36,32 @@ CORE_FIELD_NAMES: tuple[str, ...] = (
     "event_date",
     "event_time",
     "venue",
+    "venues",
     "deadline_date",
+    "deadlines",
+    "all_dates",
     "target_audience",
     "category",
+    "secondary_categories",
     "references_notice_id",
     "contact_info",
+    "reference_urls",
+    "document_language",
     "action_items",
 )
 
 
+class DeadlineItem(BaseModel):
+    """Structured deadline tier (e.g., regular vs. late-fine window)."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    date: str = Field(description="ISO date YYYY-MM-DD")
+    label: Optional[str] = None
+
+
 class NoticeFields(BaseModel):
-    """Finalized 13-field structured schema for official notices and updates."""
+    """Finalized 19-field structured schema for official notices and updates."""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -55,11 +72,17 @@ class NoticeFields(BaseModel):
     event_date: Optional[str] = Field(default=None, description="ISO date YYYY-MM-DD")
     event_time: Optional[str] = None
     venue: Optional[str] = None
+    venues: list[str] = Field(default_factory=list)
     deadline_date: Optional[str] = Field(default=None, description="ISO date YYYY-MM-DD")
+    deadlines: list[DeadlineItem] = Field(default_factory=list)
+    all_dates: list[str] = Field(default_factory=list, description="All unique ISO dates mentioned in notice")
     target_audience: Optional[str] = None
     category: Optional[NoticeCategory] = None
+    secondary_categories: list[NoticeCategory] = Field(default_factory=list)
     references_notice_id: Optional[str] = None
     contact_info: Optional[str] = None
+    reference_urls: list[str] = Field(default_factory=list)
+    document_language: DocumentLanguage = "unknown"
     action_items: list[str] = Field(default_factory=list)
 
     @field_validator(
@@ -83,14 +106,44 @@ class NoticeFields(BaseModel):
             return stripped if stripped else None
         return value
 
-    @field_validator("action_items", mode="before")
+    @field_validator("action_items", "venues", "all_dates", "reference_urls", mode="before")
     @classmethod
-    def _clean_action_items(cls, value: object) -> list[str]:
+    def _clean_str_list(cls, value: object) -> list[str]:
         if value is None:
             return []
         if isinstance(value, list):
-            return [str(item).strip() for item in value if str(item).strip()]
-        raise ValueError("action_items must be a list of strings")
+            seen: set[str] = set()
+            result: list[str] = []
+            for item in value:
+                s = str(item).strip()
+                if s and s not in seen:
+                    result.append(s)
+                    seen.add(s)
+            return result
+        raise ValueError("Expected a list of strings")
+
+    @field_validator("secondary_categories", mode="before")
+    @classmethod
+    def _clean_secondary_categories(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        if isinstance(value, list):
+            seen: set[str] = set()
+            out: list[str] = []
+            for item in value:
+                s = str(item).strip().lower()
+                if s and s not in seen:
+                    out.append(s)
+                    seen.add(s)
+            return out
+        raise ValueError("secondary_categories must be a list")
+
+    @field_validator("deadlines", mode="before")
+    @classmethod
+    def _clean_deadlines(cls, value: object) -> list[object]:
+        if value is None:
+            return []
+        return list(value) if isinstance(value, list) else value
 
 
 class InputMetadata(BaseModel):
