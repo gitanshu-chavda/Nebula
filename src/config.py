@@ -1,4 +1,4 @@
-"""Central configuration for the Nebula Week 1 pipeline."""
+"""Central configuration for the Nebula Week 2 pipeline."""
 
 from __future__ import annotations
 
@@ -28,6 +28,33 @@ SUPPORTED_EXTENSIONS = TEXT_EXTENSIONS | PDF_EXTENSIONS | IMAGE_EXTENSIONS
 OCR_DPI = int(os.getenv("OCR_DPI", "250"))
 OCR_MIN_TEXT_CHARS = int(os.getenv("OCR_MIN_TEXT_CHARS", "40"))
 OCR_LANG = os.getenv("OCR_LANG", "eng")
+
+# Week 2: Confidence scoring formula weights (sum = 1.00)
+CONFIDENCE_WEIGHT_OCR = 0.35
+CONFIDENCE_WEIGHT_FORMAT = 0.20
+CONFIDENCE_WEIGHT_AGREEMENT = 0.30
+CONFIDENCE_WEIGHT_QUALITY = 0.15
+CONFIDENCE_FORMULA_DOC = (
+    "0.35 * ocr_confidence + 0.20 * format_match "
+    "+ 0.30 * multi_pass_agreement + 0.15 * input_quality"
+)
+
+UNCERTAIN_CONFIDENCE_THRESHOLD = float(os.getenv("UNCERTAIN_CONFIDENCE_THRESHOLD", "0.70"))
+MULTIPASS_FUZZY_THRESHOLD = float(os.getenv("MULTIPASS_FUZZY_THRESHOLD", "0.85"))
+CROSS_DOC_TITLE_SIMILARITY = float(os.getenv("CROSS_DOC_TITLE_SIMILARITY", "0.72"))
+
+# Week 2: OpenCV input quality thresholds
+QUALITY_BLUR_LOW = 60.0       # Laplacian variance below this is heavily blurred
+QUALITY_BLUR_GOOD = 250.0     # Laplacian variance at/above this is crisp
+QUALITY_SKEW_WARN_DEG = 3.0   # Skew >= 3 deg lowers quality
+QUALITY_SKEW_MAX_DEG = 15.0   # Skew >= 15 deg hits floor
+QUALITY_CONTRAST_LOW = 25.0   # Grayscale std dev below this is faded/low-contrast
+QUALITY_CONTRAST_GOOD = 55.0  # Grayscale std dev at/above this has healthy contrast
+QUALITY_MIN_WIDTH = 900       # Below this width is low-res for OCR
+QUALITY_GOOD_WIDTH = 1600     # At/above this width is good resolution
+
+# Week 2: Low-OCR abstention cutoff (when candidate span is unreadable)
+UNREADABLE_OCR_THRESHOLD = 0.32
 
 DEFAULT_WINDOWS_TESSERACT_PATHS = (
     Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe"),

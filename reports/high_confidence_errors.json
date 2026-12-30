@@ -1,0 +1,564 @@
+{
+  "confidence_threshold": 0.7,
+  "high_confidence_wrong_count": 34,
+  "high_confidence_wrong_outputs": [
+    {
+      "sample_id": "svnit_01_hostel_fee_admission_clean",
+      "tier": "clean",
+      "field": "notice_id",
+      "expected": "Hostel Section/2325/2026-27",
+      "predicted": "Hostel Section/23",
+      "outcome": "wrong",
+      "confidence": 0.774,
+      "validation_status": "PASSED",
+      "failed_rules": []
+    },
+    {
+      "sample_id": "svnit_01_hostel_fee_admission_noisy_skew",
+      "tier": "noisy",
+      "field": "notice_id",
+      "expected": "Hostel Section/2325/2026-27",
+      "predicted": "Hostel Section/23",
+      "outcome": "wrong",
+      "confidence": 0.707,
+      "validation_status": "PASSED",
+      "failed_rules": []
+    },
+    {
+      "sample_id": "svnit_01_hostel_fee_admission_noisy_blur",
+      "tier": "noisy",
+      "field": "notice_id",
+      "expected": "Hostel Section/2325/2026-27",
+      "predicted": "Hostel Section/2325",
+      "outcome": "wrong",
+      "confidence": 0.833,
+      "validation_status": "PASSED",
+      "failed_rules": []
+    },
+    {
+      "sample_id": "svnit_01_hostel_fee_admission_noisy_blur",
+      "tier": "noisy",
+      "field": "action_items",
+      "expected": [
+        "Make payment of hostel fee through Online MIS portal (https://mis.svnit.ac.in/MISPAY/)",
+        "Copy of course registration form for Ph.D students",
+        "Photocopy of Institute Admission Fee Receipt issued by Account Section of SVNIT",
+        "Photocopy of Hostel Admission Fee Receipt",
+        "Recent Four passport size colour photographs",
+        "Photocopy of Address proof (Aadhar Card, Voter ID Card, Passport)"
+      ],
+      "predicted": [
+        "collect the Hostel Admission Form and submit the following documents/testimonials along with duly filled Hostel Admission form at the time of reporting at Hostel Section.",
+        "Copy of course registration form for Ph.D students.",
+        "Photocopy of Institute Admission Fee Receipt issued by Account Section of SVNIT.",
+        "Photocopy of Hostel Admission Fee Receipt.",
+        "Recent Four passport size colour photographs.",
+        "Photocopy of Address proof (Aadhar Card, Voter ID Card, Passport) 'o> arnt at \\y 23 23\\2+ 2b2G (Dr. M. K. Rathod) (Dr. Rakesh Maurya) Member Secretary Co-Chairman Council of Wardens Council of Wardens"
+      ],
+      "outcome": "wrong",
+      "confidence": 0.807,
+      "validation_status": "PASSED",
+      "failed_rules": []
+    },
+    {
+      "sample_id": "svnit_03_mess_advance_fee_clean",
+      "tier": "clean",
+      "field": "target_audience",
+      "expected": "All hostel residents (Ph.D, M.Tech, MBA, B.Tech and M.Sc)",
+      "predicted": "all hostel residents",
+      "outcome": "wrong",
+      "confidence": 0.982,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_03_mess_advance_fee_noisy_skew",
+      "tier": "noisy",
+      "field": "target_audience",
+      "expected": "All hostel residents (Ph.D, M.Tech, MBA, B.Tech and M.Sc)",
+      "predicted": "all hostel residents",
+      "outcome": "wrong",
+      "confidence": 0.97,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_03_mess_advance_fee_noisy_blur",
+      "tier": "noisy",
+      "field": "target_audience",
+      "expected": "All hostel residents (Ph.D, M.Tech, MBA, B.Tech and M.Sc)",
+      "predicted": "all hostel residents",
+      "outcome": "wrong",
+      "confidence": 0.974,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_04_mess_break_service_clean",
+      "tier": "clean",
+      "field": "venue",
+      "expected": "Sarabhai Bhavan, Nehru Bhavan and Mother Teresa Bhavan",
+      "predicted": "Mother Teresa Bhavan, Swami Vivekanand Bhavan, Tagore Bhavan",
+      "outcome": "wrong",
+      "confidence": 0.822,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_04_mess_break_service_clean",
+      "tier": "clean",
+      "field": "venues",
+      "expected": [
+        "Sarabhai Bhavan",
+        "Nehru Bhavan",
+        "Mother Teresa Bhavan"
+      ],
+      "predicted": [
+        "Mother Teresa Bhavan",
+        "Swami Vivekanand Bhavan",
+        "Tagore Bhavan",
+        "Bhabha Bhavan",
+        "Atal Bihari Vajpayee Bhavan"
+      ],
+      "outcome": "wrong",
+      "confidence": 0.803,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_04_mess_break_service_clean",
+      "tier": "clean",
+      "field": "target_audience",
+      "expected": "Hostel residents (regular mess continues for MBA, M.Tech-I, M.Tech-II and Ph.D. students)",
+      "predicted": "all hostel residents",
+      "outcome": "wrong",
+      "confidence": 0.897,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_04_mess_break_service_clean",
+      "tier": "clean",
+      "field": "category",
+      "expected": "general",
+      "predicted": "holiday",
+      "outcome": "wrong",
+      "confidence": 0.918,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_04_mess_break_service_clean",
+      "tier": "clean",
+      "field": "secondary_categories",
+      "expected": [],
+      "predicted": [
+        "academic"
+      ],
+      "outcome": "hallucinated",
+      "confidence": 0.865,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_04_mess_break_service_noisy_skew",
+      "tier": "noisy",
+      "field": "secondary_categories",
+      "expected": [],
+      "predicted": [
+        "academic"
+      ],
+      "outcome": "hallucinated",
+      "confidence": 0.723,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_04_mess_break_service_noisy_blur",
+      "tier": "noisy",
+      "field": "venue",
+      "expected": "Sarabhai Bhavan, Nehru Bhavan and Mother Teresa Bhavan",
+      "predicted": "Nehru Bhavan, Mother Teresa Bhavan, Swami Vivekanand Bhavan",
+      "outcome": "wrong",
+      "confidence": 0.937,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_04_mess_break_service_noisy_blur",
+      "tier": "noisy",
+      "field": "venues",
+      "expected": [
+        "Sarabhai Bhavan",
+        "Nehru Bhavan",
+        "Mother Teresa Bhavan"
+      ],
+      "predicted": [
+        "Nehru Bhavan",
+        "Mother Teresa Bhavan",
+        "Swami Vivekanand Bhavan",
+        "Tagore Bhavan",
+        "Bhabha Bhavan"
+      ],
+      "outcome": "wrong",
+      "confidence": 0.917,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_04_mess_break_service_noisy_blur",
+      "tier": "noisy",
+      "field": "target_audience",
+      "expected": "Hostel residents (regular mess continues for MBA, M.Tech-I, M.Tech-II and Ph.D. students)",
+      "predicted": "all hostel residents",
+      "outcome": "wrong",
+      "confidence": 0.938,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_04_mess_break_service_noisy_blur",
+      "tier": "noisy",
+      "field": "category",
+      "expected": "general",
+      "predicted": "holiday",
+      "outcome": "wrong",
+      "confidence": 0.935,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_04_mess_break_service_noisy_blur",
+      "tier": "noisy",
+      "field": "secondary_categories",
+      "expected": [],
+      "predicted": [
+        "academic"
+      ],
+      "outcome": "hallucinated",
+      "confidence": 0.882,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_04_mess_break_service_difficult_scan",
+      "tier": "difficult",
+      "field": "venue",
+      "expected": "Sarabhai Bhavan, Nehru Bhavan and Mother Teresa Bhavan",
+      "predicted": "Bhabha Bhavan",
+      "outcome": "wrong",
+      "confidence": 0.786,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_04_mess_break_service_difficult_scan",
+      "tier": "difficult",
+      "field": "venues",
+      "expected": [
+        "Sarabhai Bhavan",
+        "Nehru Bhavan",
+        "Mother Teresa Bhavan"
+      ],
+      "predicted": [
+        "Bhabha Bhavan"
+      ],
+      "outcome": "wrong",
+      "confidence": 0.766,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_05_mech_project_exam_clean",
+      "tier": "clean",
+      "field": "secondary_categories",
+      "expected": [
+        "corrigendum"
+      ],
+      "predicted": [
+        "academic",
+        "corrigendum"
+      ],
+      "outcome": "wrong",
+      "confidence": 0.98,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_05_mech_project_exam_noisy_skew",
+      "tier": "noisy",
+      "field": "secondary_categories",
+      "expected": [
+        "corrigendum"
+      ],
+      "predicted": [
+        "academic",
+        "corrigendum"
+      ],
+      "outcome": "wrong",
+      "confidence": 0.759,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_05_mech_project_exam_noisy_skew",
+      "tier": "noisy",
+      "field": "contact_info",
+      "expected": "9879564861 | 9099573650 | 9752698355 | 9924914599 | 8347888897 | 7696896429",
+      "predicted": "9099573650 | 9752698355 | 9924914599 | 8347888897",
+      "outcome": "wrong",
+      "confidence": 0.792,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_05_mech_project_exam_noisy_blur",
+      "tier": "noisy",
+      "field": "secondary_categories",
+      "expected": [
+        "corrigendum"
+      ],
+      "predicted": [
+        "academic",
+        "corrigendum"
+      ],
+      "outcome": "wrong",
+      "confidence": 0.753,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_06_patel_jayanti_circular_clean",
+      "tier": "clean",
+      "field": "document_language",
+      "expected": "hi+en",
+      "predicted": "en",
+      "outcome": "wrong",
+      "confidence": 0.702,
+      "validation_status": "PASSED",
+      "failed_rules": []
+    },
+    {
+      "sample_id": "svnit_06_patel_jayanti_circular_noisy_skew",
+      "tier": "noisy",
+      "field": "title",
+      "expected": "Circular",
+      "predicted": "\" ae xeie SARDAR VALLABHBHAINATIOINAL INSTITUTE OF TECHNOLOGY, SURAT Z",
+      "outcome": "wrong",
+      "confidence": 0.745,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_06_patel_jayanti_circular_noisy_skew",
+      "tier": "noisy",
+      "field": "document_language",
+      "expected": "hi+en",
+      "predicted": "en",
+      "outcome": "wrong",
+      "confidence": 0.701,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "svnit_06_patel_jayanti_circular_noisy_blur",
+      "tier": "noisy",
+      "field": "title",
+      "expected": "Circular",
+      "predicted": "wo X@ESEF - SARDAR VALLABHBHAINATIOINAL INSTITUTE OF TECHNOLOGY, SURAT = &",
+      "outcome": "wrong",
+      "confidence": 0.739,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "required_fields_present"
+      ]
+    },
+    {
+      "sample_id": "w2_syn_02_fee_wrong_total_clear",
+      "tier": "validation_failure",
+      "field": "secondary_categories",
+      "expected": [
+        "academic",
+        "corrigendum"
+      ],
+      "predicted": [
+        "academic"
+      ],
+      "outcome": "wrong",
+      "confidence": 0.98,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "total_matches_fee_sum"
+      ]
+    },
+    {
+      "sample_id": "w2_syn_05_bad_chronology",
+      "tier": "validation_failure",
+      "field": "secondary_categories",
+      "expected": [
+        "deadline"
+      ],
+      "predicted": [
+        "deadline",
+        "event"
+      ],
+      "outcome": "wrong",
+      "confidence": 0.98,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "issue_before_deadline",
+        "issue_before_event"
+      ]
+    },
+    {
+      "sample_id": "w2_syn_06_self_reference_corrigendum",
+      "tier": "validation_failure",
+      "field": "secondary_categories",
+      "expected": [],
+      "predicted": [
+        "academic"
+      ],
+      "outcome": "hallucinated",
+      "confidence": 0.98,
+      "validation_status": "FAILED",
+      "failed_rules": [
+        "no_self_reference"
+      ]
+    },
+    {
+      "sample_id": "w2_syn_08_blur_skew_low_quality",
+      "tier": "noisy_synthetic",
+      "field": "secondary_categories",
+      "expected": [],
+      "predicted": [
+        "academic"
+      ],
+      "outcome": "hallucinated",
+      "confidence": 0.862,
+      "validation_status": "WARNING",
+      "failed_rules": []
+    },
+    {
+      "sample_id": "w2_syn_09_pairA_original_seminar",
+      "tier": "conflict_pair",
+      "field": "secondary_categories",
+      "expected": [],
+      "predicted": [
+        "academic"
+      ],
+      "outcome": "hallucinated",
+      "confidence": 0.98,
+      "validation_status": "PASSED",
+      "failed_rules": []
+    },
+    {
+      "sample_id": "w2_syn_10_pairA_corrigendum_seminar",
+      "tier": "conflict_pair",
+      "field": "secondary_categories",
+      "expected": [
+        "event"
+      ],
+      "predicted": [
+        "academic",
+        "event"
+      ],
+      "outcome": "wrong",
+      "confidence": 0.98,
+      "validation_status": "PASSED",
+      "failed_rules": []
+    }
+  ],
+  "calibration": {
+    "avg_confidence_correct": 0.9181,
+    "avg_confidence_wrong": 0.7136,
+    "correct_populated_count": 298,
+    "wrong_populated_count": 70
+  },
+  "validation_catch_rate": {
+    "caught": 5,
+    "expected": 5,
+    "rate": 1.0
+  },
+  "intra_conflict_catch_rate": {
+    "caught": 4,
+    "expected": 4,
+    "rate": 1.0
+  },
+  "cross_document_pairs": {
+    "caught": 2,
+    "total": 2,
+    "rate": 1.0,
+    "details": [
+      {
+        "pair_id": "pair_a",
+        "documents": [
+          "w2_syn_09_pairA_original_seminar.pdf",
+          "w2_syn_10_pairA_corrigendum_seminar.pdf"
+        ],
+        "conflict_count": 2,
+        "caught": true,
+        "messages": [
+          "event_date differs between w2_syn_09_pairA_original_seminar.pdf and w2_syn_10_pairA_corrigendum_seminar.pdf: '2026-12-24' vs '2026-12-27' [references_notice_id (SYN/EVT/2026/100 -> SYN/EVT/2026/100)].",
+          "venue differs between w2_syn_09_pairA_original_seminar.pdf and w2_syn_10_pairA_corrigendum_seminar.pdf: 'Hall A' vs 'Hall B' [references_notice_id (SYN/EVT/2026/100 -> SYN/EVT/2026/100)]."
+        ]
+      },
+      {
+        "pair_id": "pair_b",
+        "documents": [
+          "w2_syn_11_pairB_mess_v1.txt",
+          "w2_syn_12_pairB_mess_v2.txt"
+        ],
+        "conflict_count": 2,
+        "caught": true,
+        "messages": [
+          "deadline_date differs between w2_syn_11_pairB_mess_v1.txt and w2_syn_12_pairB_mess_v2.txt: '2026-12-18' vs '2026-12-23' [shared notice_id (SYN/MESS/2026/200)].",
+          "total_fee differs between w2_syn_11_pairB_mess_v1.txt and w2_syn_12_pairB_mess_v2.txt: '15000.0' vs '16500.0' [shared notice_id (SYN/MESS/2026/200)]."
+        ]
+      }
+    ]
+  }
+}

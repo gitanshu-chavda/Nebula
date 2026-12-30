@@ -1,8 +1,15 @@
-"""Automated evaluation comparing baseline vs. preprocessed extraction accuracy.
+"""Automated Week 2 evaluation comparing baseline vs. preprocessed + verification audit.
 
 Both baseline (preprocess=False) and preprocessed (preprocess=True) runs use the
 exact same labelled samples and identical field comparison rules. Missing values,
 wrong values, hallucinations, and pipeline failures always count as errors.
+
+Also produces the Week 2 verification audit:
+- High-confidence wrong-output audit (wrong fields with confidence >= threshold)
+- Validation catch rate on deliberate failure samples
+- Intra-doc / cross-attempt conflict detection rate
+- Cross-document conflict pair recall (for manifest entries sharing `pair_id`)
+- Confidence calibration summary (correct vs. wrong mean confidence)
 """
 
 from __future__ import annotations
@@ -16,7 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-from src.config import MANIFEST_PATH, PROJECT_ROOT, REPORTS_DIR
+from src.config import MANIFEST_PATH, PROJECT_ROOT, REPORTS_DIR, UNCERTAIN_CONFIDENCE_THRESHOLD
+from src.conflicts.detector import detect_cross_document_conflicts
 from src.schemas import CORE_FIELD_NAMES
 
 EXACT_MATCH_FIELDS = frozenset(
@@ -30,6 +38,7 @@ EXACT_MATCH_FIELDS = frozenset(
         "document_language",
     }
 )
+NUMERIC_FIELDS = frozenset({"total_fee"})
 FUZZY_TEXT_FIELDS = frozenset(
     {
         "title",
@@ -41,7 +50,7 @@ FUZZY_TEXT_FIELDS = frozenset(
     }
 )
 EXACT_SET_FIELDS = frozenset({"all_dates", "secondary_categories", "reference_urls"})
-LIST_FIELDS = frozenset({"action_items", "venues", "deadlines"})
+LIST_FIELDS = frozenset({"action_items", "venues", "deadlines", "fee_items"})
 
 FUZZY_PASS_THRESHOLD = 0.80
 LIST_PASS_THRESHOLD = 0.80
@@ -121,12 +130,32 @@ def _list_f1(expected_items: list[str], predicted_items: list[str]) -> float:
     return (2 * precision * recall) / (precision + recall)
 
 
+def _fee_item_key(item: Any) -> tuple[str, float]:
+    if isinstance(item, dict):
+        return (normalize_text(str(item.get("label", ""))), round(float(item.get("amount", 0.0)), 2))
+    return (normalize_text(str(getattr(item, "label", ""))), round(float(getattr(item, "amount", 0.0)), 2))
+
+
 def compare_field(field_name: str, expected: Any, predicted: Any, *, pipeline_failed: bool = False) -> FieldScore:
     """Compare one expected vs. predicted field using deterministic rules."""
     if pipeline_failed:
         return FieldScore(field_name, expected, predicted, False, 0.0, "error")
 
-    # Normalize exact-set fields (e.g. ISO dates, URLs, secondary categories)
+    # Numeric field (e.g. total_fee)
+    if field_name in NUMERIC_FIELDS:
+        if expected is None and predicted is None:
+            return FieldScore(field_name, None, None, True, 1.0, "match_null")
+        if expected is not None and predicted is None:
+            return FieldScore(field_name, expected, None, False, 0.0, "missing")
+        if expected is None and predicted is not None:
+            return FieldScore(field_name, None, predicted, False, 0.0, "hallucinated")
+        try:
+            ok = abs(float(expected) - float(predicted)) <= 0.01
+        except (TypeError, ValueError):
+            ok = False
+        return FieldScore(field_name, expected, predicted, ok, 1.0 if ok else 0.0, "match" if ok else "wrong")
+
+    # Exact-set fields
     if field_name in EXACT_SET_FIELDS:
         exp_set = {str(x).strip().lower().rstrip("/") for x in (expected or []) if str(x).strip()}
         pred_set = {str(x).strip().lower().rstrip("/") for x in (predicted or []) if str(x).strip()}
@@ -143,8 +172,24 @@ def compare_field(field_name: str, expected: Any, predicted: Any, *, pipeline_fa
         ok = f1 >= LIST_PASS_THRESHOLD
         return FieldScore(field_name, sorted(exp_set), sorted(pred_set), ok, round(f1, 4), "match" if ok else "wrong")
 
-    # Normalize list fields (deadlines compare by ISO date; others by fuzzy token F1)
+    # List fields
     if field_name in LIST_FIELDS:
+        if field_name == "fee_items":
+            exp_fees = {_fee_item_key(x) for x in (expected or []) if x}
+            pred_fees = {_fee_item_key(x) for x in (predicted or []) if x}
+            if not exp_fees and not pred_fees:
+                return FieldScore(field_name, [], [], True, 1.0, "match_null")
+            if exp_fees and not pred_fees:
+                return FieldScore(field_name, list(exp_fees), [], False, 0.0, "missing")
+            if not exp_fees and pred_fees:
+                return FieldScore(field_name, [], list(pred_fees), False, 0.0, "hallucinated")
+            overlap = len(exp_fees & pred_fees)
+            precision = overlap / len(pred_fees)
+            recall = overlap / len(exp_fees)
+            f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
+            ok = f1 >= LIST_PASS_THRESHOLD
+            return FieldScore(field_name, sorted(exp_fees), sorted(pred_fees), ok, round(f1, 4), "match" if ok else "wrong")
+
         if field_name == "deadlines":
             exp_dates = {
                 (x["date"] if isinstance(x, dict) else getattr(x, "date", str(x))).strip()
@@ -200,7 +245,6 @@ def compare_field(field_name: str, expected: Any, predicted: Any, *, pipeline_fa
             ok = exp_str.strip().lower() == pred_str.strip().lower()
         return FieldScore(field_name, exp_str, pred_str, ok, 1.0 if ok else 0.0, "match" if ok else "wrong")
 
-    # Fuzzy / token-F1 text comparison
     sim = round(_token_f1(exp_str, pred_str), 4)
     ok = normalize_text(exp_str) == normalize_text(pred_str) or sim >= FUZZY_PASS_THRESHOLD
     return FieldScore(field_name, exp_str, pred_str, ok, sim, "match" if ok else "wrong")
@@ -212,7 +256,7 @@ def compare_record(
     *,
     pipeline_failed: bool = False,
 ) -> dict[str, Any]:
-    """Score all 13 finalized fields for one sample."""
+    """Score all 21 finalized fields for one sample."""
     scores: list[FieldScore] = []
     for name in CORE_FIELD_NAMES:
         scores.append(
@@ -300,13 +344,117 @@ def _aggregate_run(sample_results: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _build_week2_audit(
+    preprocessed_runs: list[dict[str, Any]],
+    pair_groups: dict[str, list[Any]],
+    *,
+    confidence_threshold: float = UNCERTAIN_CONFIDENCE_THRESHOLD,
+) -> dict[str, Any]:
+    """Audit high-confidence wrong outputs, validation catch rates, and conflict recall."""
+    high_conf_wrong: list[dict[str, Any]] = []
+    correct_confs: list[float] = []
+    wrong_confs: list[float] = []
+
+    val_expected_fail = 0
+    val_caught_fail = 0
+    conflict_expected = 0
+    conflict_caught = 0
+
+    for run in preprocessed_runs:
+        field_confs = run.get("field_confidence", {})
+        val_status = run.get("validation_status", "FAILED")
+        failed_rules = run.get("failed_rules", [])
+        conflicts = run.get("conflicts", [])
+
+        for f in run["comparison"]["fields"]:
+            fname = f["field"]
+            conf = float(field_confs.get(fname, 0.0))
+            if f["predicted"] is not None and f["predicted"] != [] and f["predicted"] != "":
+                if f["correct"]:
+                    correct_confs.append(conf)
+                else:
+                    wrong_confs.append(conf)
+                    if conf >= confidence_threshold:
+                        high_conf_wrong.append(
+                            {
+                                "sample_id": run["id"],
+                                "tier": run["tier"],
+                                "field": fname,
+                                "expected": f["expected"],
+                                "predicted": f["predicted"],
+                                "outcome": f["outcome"],
+                                "confidence": conf,
+                                "validation_status": val_status,
+                                "failed_rules": failed_rules,
+                            }
+                        )
+
+        if run.get("expected_validation_status") == "FAILED":
+            val_expected_fail += 1
+            if val_status == "FAILED":
+                val_caught_fail += 1
+
+        if run.get("expected_conflicts_present") is True:
+            conflict_expected += 1
+            if len(conflicts) > 0:
+                conflict_caught += 1
+
+    # Cross-document pair recall
+    pair_results: list[dict[str, Any]] = []
+    pairs_caught = 0
+    for pair_id, docs in sorted(pair_groups.items()):
+        if len(docs) < 2:
+            continue
+        found = detect_cross_document_conflicts(docs, force_compare_all=False)
+        caught = len(found) > 0
+        if caught:
+            pairs_caught += 1
+        pair_results.append(
+            {
+                "pair_id": pair_id,
+                "documents": [d.metadata.input_metadata.file_name for d in docs],
+                "conflict_count": len(found),
+                "caught": caught,
+                "messages": [c.message for c in found],
+            }
+        )
+
+    return {
+        "confidence_threshold": confidence_threshold,
+        "high_confidence_wrong_count": len(high_conf_wrong),
+        "high_confidence_wrong_outputs": high_conf_wrong,
+        "calibration": {
+            "avg_confidence_correct": round(sum(correct_confs) / len(correct_confs), 4) if correct_confs else 0.0,
+            "avg_confidence_wrong": round(sum(wrong_confs) / len(wrong_confs), 4) if wrong_confs else 0.0,
+            "correct_populated_count": len(correct_confs),
+            "wrong_populated_count": len(wrong_confs),
+        },
+        "validation_catch_rate": {
+            "caught": val_caught_fail,
+            "expected": val_expected_fail,
+            "rate": round(val_caught_fail / val_expected_fail, 4) if val_expected_fail else None,
+        },
+        "intra_conflict_catch_rate": {
+            "caught": conflict_caught,
+            "expected": conflict_expected,
+            "rate": round(conflict_caught / conflict_expected, 4) if conflict_expected else None,
+        },
+        "cross_document_pairs": {
+            "caught": pairs_caught,
+            "total": len(pair_results),
+            "rate": round(pairs_caught / len(pair_results), 4) if pair_results else None,
+            "details": pair_results,
+        },
+    }
+
+
 def evaluate_dataset(
     manifest_path: Path = MANIFEST_PATH,
     *,
     report_path: Optional[Path] = REPORTS_DIR / "eval_summary.json",
     save_preprocessed: bool = False,
 ) -> dict[str, Any]:
-    """Evaluate baseline vs. preprocessed pipeline across every sample in manifest.json."""
+    """Evaluate baseline vs. preprocessed pipeline + Week 2 verification audit."""
     from src.pipeline import run_pipeline
 
     if not manifest_path.is_file():
@@ -321,6 +469,7 @@ def evaluate_dataset(
 
     baseline_runs: list[dict[str, Any]] = []
     preprocessed_runs: list[dict[str, Any]] = []
+    pair_groups: dict[str, list[Any]] = defaultdict(list)
 
     for entry in samples:
         sample_id = entry["id"]
@@ -331,16 +480,24 @@ def evaluate_dataset(
         expected = json.loads(label_path.read_text(encoding="utf-8"))
         if isinstance(expected, dict) and "fields" in expected and isinstance(expected["fields"], dict):
             expected_fields = expected["fields"]
+            label_meta = expected.get("_meta", {})
         else:
             expected_fields = expected
+            label_meta = {}
+
+        pair_id = entry.get("pair_id") or label_meta.get("pair_id")
 
         for preprocess_flag, collector in ((False, baseline_runs), (True, preprocessed_runs)):
             res = run_pipeline(
                 input_path,
                 preprocess=preprocess_flag,
+                multi_pass=preprocess_flag,
                 save_preprocessed=save_preprocessed and preprocess_flag,
             )
-            failed = res.status != "ok"
+            if preprocess_flag and pair_id:
+                pair_groups[str(pair_id)].append(res)
+
+            failed = res.metadata.status != "ok"
             comparison = compare_record(
                 expected_fields,
                 res.fields.model_dump() if not failed else {},
@@ -351,16 +508,26 @@ def evaluate_dataset(
                     "id": sample_id,
                     "tier": tier,
                     "input_path": str(input_path),
-                    "status": res.status,
-                    "error": res.error.model_dump() if res.error else None,
-                    "extraction_method": res.input_metadata.extraction_method,
-                    "overall_confidence": res.overall_confidence,
+                    "status": res.metadata.status,
+                    "error": res.metadata.error.model_dump() if res.metadata.error else None,
+                    "extraction_method": res.metadata.input_metadata.extraction_method,
+                    "overall_confidence": res.metadata.overall_confidence,
+                    "field_confidence": res.confidence,
+                    "validation_status": res.validation.status,
+                    "failed_rules": res.validation.failed_rules,
+                    "uncertain_fields": res.metadata.uncertain_fields,
+                    "null_reasons": res.metadata.null_reasons,
+                    "conflicts": [c.model_dump() for c in res.conflicts],
+                    "expected_validation_status": label_meta.get("expected_validation_status"),
+                    "expected_failed_rules": label_meta.get("expected_failed_rules"),
+                    "expected_conflicts_present": label_meta.get("expected_conflicts_present"),
                     "comparison": comparison,
                 }
             )
 
     baseline_summary = _aggregate_run(baseline_runs)
     preprocessed_summary = _aggregate_run(preprocessed_runs)
+    week2_audit = _build_week2_audit(preprocessed_runs, pair_groups)
 
     field_delta = round(
         preprocessed_summary["overall_field_accuracy"] - baseline_summary["overall_field_accuracy"],
@@ -391,6 +558,7 @@ def evaluate_dataset(
         "manifest_path": str(manifest_path),
         "comparison_rules": {
             "exact_match_fields": sorted(EXACT_MATCH_FIELDS),
+            "numeric_fields": sorted(NUMERIC_FIELDS),
             "fuzzy_text_fields": sorted(FUZZY_TEXT_FIELDS),
             "exact_set_fields": sorted(EXACT_SET_FIELDS),
             "fuzzy_pass_threshold": FUZZY_PASS_THRESHOLD,
@@ -405,6 +573,7 @@ def evaluate_dataset(
             "by_tier": tier_deltas,
             "by_field": field_deltas,
         },
+        "week2_audit": week2_audit,
         "samples": {
             "baseline": baseline_runs,
             "preprocessed": preprocessed_runs,
@@ -414,18 +583,20 @@ def evaluate_dataset(
     if report_path is not None:
         report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        hc_path = report_path.parent / "high_confidence_errors.json"
+        hc_path.write_text(json.dumps(week2_audit, indent=2), encoding="utf-8")
 
     return report
 
 
 def format_report_table(report: dict[str, Any]) -> str:
-    """Render a crisp console summary comparing baseline vs. preprocessed."""
+    """Render a crisp console summary comparing baseline vs. preprocessed + Week 2 audit."""
     b = report["baseline"]
     p = report["preprocessed"]
     d = report["delta"]
 
     lines = [
-        "=== Nebula Week 1 Evaluation Summary ===",
+        "=== Nebula Week 2 Evaluation Summary ===",
         f"Samples evaluated: {p['sample_count']}  (failures: baseline={b['pipeline_failures']}, preprocessed={p['pipeline_failures']})",
         "",
         f"{'Metric':<28} {'Baseline':>10} {'Preproc':>10} {'Delta':>10}",
@@ -457,6 +628,24 @@ def format_report_table(report: dict[str, Any]) -> str:
         pf = p["by_field"].get(field_name, {}).get("accuracy", 0.0)
         df = d["by_field"].get(field_name, 0.0)
         lines.append(f"{field_name:<28} {bf*100:>9.1f}% {pf*100:>9.1f}% {df*100:>+9.1f}%")
+
+    audit = report.get("week2_audit")
+    if audit:
+        vc = audit.get("validation_catch_rate", {})
+        ic = audit.get("intra_conflict_catch_rate", {})
+        cp = audit.get("cross_document_pairs", {})
+        cal = audit.get("calibration", {})
+        lines.extend(
+            [
+                "",
+                "=== Week 2 Verification Audit ===",
+                f"High-confidence wrong outputs (>= {audit['confidence_threshold']:.2f}): {audit['high_confidence_wrong_count']}",
+                f"Calibration: avg_conf(correct)={cal.get('avg_confidence_correct', 0.0):.3f}, avg_conf(wrong)={cal.get('avg_confidence_wrong', 0.0):.3f}",
+                f"Validation catch rate (expected FAILED): {vc.get('caught', 0)}/{vc.get('expected', 0)}",
+                f"Intra/attempt conflict catch rate:       {ic.get('caught', 0)}/{ic.get('expected', 0)}",
+                f"Cross-document conflict pairs caught:    {cp.get('caught', 0)}/{cp.get('total', 0)}",
+            ]
+        )
 
     return "\n".join(lines)
 

@@ -1,0 +1,42 @@
+{
+  "_meta": {
+    "sample_id": "w2_syn_07_ambiguous_venue_intra_conflict",
+    "seed_source": "synthetic_week2_privacy_safe",
+    "noise_notes": "Two contradictory Venue lines in the same notice; venue must be null (ambiguous) + conflict.",
+    "verified_by_human": false,
+    "notes": "Synthetic Week 2 sample. Review expected output and set verified_by_human=true after checking.",
+    "pair_id": null,
+    "expected_validation_status": "PASSED",
+    "expected_failed_rules": [],
+    "expected_conflicts_present": true
+  },
+  "fields": {
+    "notice_id": "SYN/AMB/2026/07",
+    "title": "Pre-Placement Talk",
+    "issuing_department": "Training and Placement",
+    "issue_date": "2026-12-09",
+    "event_date": "2026-12-18",
+    "event_time": null,
+    "venue": null,
+    "venues": [
+      "Hall A",
+      "Hall B"
+    ],
+    "deadline_date": null,
+    "deadlines": [],
+    "all_dates": [
+      "2026-12-09",
+      "2026-12-18"
+    ],
+    "target_audience": null,
+    "category": "general",
+    "secondary_categories": [],
+    "references_notice_id": null,
+    "contact_info": "tnp@demo-univ.edu",
+    "reference_urls": [],
+    "document_language": "en",
+    "action_items": [],
+    "fee_items": [],
+    "total_fee": null
+  }
+}

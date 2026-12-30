@@ -1,8 +1,4 @@
-"""Modular extraction dispatcher supporting text, PDF, and image notices.
-
-Additional input types (e.g. audio, DOCX) can be added by registering a handler
-in `EXTRACTORS` without modifying the pipeline runner.
-"""
+"""Modular extraction dispatcher supporting text, PDF, and image notices."""
 
 from __future__ import annotations
 
@@ -11,17 +7,17 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from src.config import classify_extension
-from src.extraction.field_parser import parse_notice_fields
+from src.extraction.field_parser import ParsedNoticeOutput, parse_notice_full
 from src.extraction.ocr_engine import run_ocr
-from src.extraction.pdf_reader import _run_preprocessed_ocr, read_pdf
+from src.extraction.pdf_reader import PageTextPayload, _run_preprocessed_ocr, read_pdf
 from src.preprocessing.cleaner import preprocess_text
-from src.preprocessing.image_cleaner import load_image_cv2
-from src.schemas import NoticeFields
+from src.preprocessing.image_cleaner import load_image_cv2, measure_image_quality
+from src.schemas import FieldEvidence, ImageQualityMetrics, NoticeFields
 
 
 @dataclass
 class RawExtractionPayload:
-    """Text plus provenance emitted by any format-specific reader."""
+    """Text plus page-level provenance emitted by any format-specific reader."""
 
     text: str
     extraction_method: str
@@ -29,19 +25,25 @@ class RawExtractionPayload:
     ocr_avg_confidence: Optional[float] = None
     word_confidences: dict[str, float] = field(default_factory=dict)
     artifact_paths: list[str] = field(default_factory=list)
+    pages: list[PageTextPayload] = field(default_factory=list)
+    input_quality: Optional[ImageQualityMetrics] = None
 
 
 @dataclass
 class ExtractionResult:
-    """Structured fields, confidence scores, and source metadata."""
+    """Parsed structured fields, evidence, null reasons, and source diagnostics."""
 
     fields: NoticeFields
-    field_confidence: dict[str, float]
-    overall_confidence: float
+    evidence: dict[str, FieldEvidence]
+    null_reasons: dict[str, str]
+    ambiguous_candidates: dict[str, list[dict[str, object]]]
     extraction_method: str
     page_count: int
     ocr_avg_confidence: Optional[float]
+    word_confidences: dict[str, float]
     raw_text: str
+    pages: list[PageTextPayload] = field(default_factory=list)
+    input_quality: Optional[ImageQualityMetrics] = None
     artifact_paths: list[str] = field(default_factory=list)
 
 
@@ -73,12 +75,15 @@ def _read_text_file(
         if save_txt is not None:
             artifacts.append(str(save_txt))
 
+    page_payload = PageTextPayload(page=1, text=content, used_ocr=False)
     return RawExtractionPayload(
         text=content,
         extraction_method="text_direct",
         page_count=1,
         ocr_avg_confidence=None,
         artifact_paths=artifacts,
+        pages=[page_payload],
+        input_quality=None,
     )
 
 
@@ -98,6 +103,8 @@ def _read_pdf_file(
         ocr_avg_confidence=pdf_res.ocr_avg_confidence,
         word_confidences=pdf_res.word_confidences,
         artifact_paths=pdf_res.artifact_paths,
+        pages=pdf_res.pages,
+        input_quality=pdf_res.input_quality,
     )
 
 
@@ -107,19 +114,30 @@ def _read_image_file(
     preprocess: bool = True,
     artifact_dir: Optional[Path] = None,
 ) -> RawExtractionPayload:
+    raw_img = load_image_cv2(file_path)
+    raw_quality = measure_image_quality(raw_img)
     artifacts: list[str] = []
+
     if preprocess:
         save_img = artifact_dir / f"{file_path.stem}.png" if artifact_dir is not None else None
-        ocr_res = _run_preprocessed_ocr(load_image_cv2(file_path), save_path=save_img)
+        ocr_res = _run_preprocessed_ocr(raw_img, save_path=save_img)
         if save_img is not None:
             artifacts.append(str(save_img))
     else:
-        ocr_res = run_ocr(load_image_cv2(file_path))
+        ocr_res = run_ocr(raw_img)
 
     text = preprocess_text(ocr_res.text) if preprocess else ocr_res.text
     if not text.strip():
         raise ValueError(f"No readable text detected by OCR in image: {file_path.name}")
 
+    page_payload = PageTextPayload(
+        page=1,
+        text=text,
+        used_ocr=True,
+        ocr_avg_confidence=ocr_res.avg_confidence,
+        word_confidences=dict(ocr_res.word_confidences),
+        image_quality=raw_quality,
+    )
     return RawExtractionPayload(
         text=text,
         extraction_method="tesseract_ocr",
@@ -127,6 +145,8 @@ def _read_image_file(
         ocr_avg_confidence=ocr_res.avg_confidence,
         word_confidences=ocr_res.word_confidences,
         artifact_paths=artifacts,
+        pages=[page_payload],
+        input_quality=raw_quality,
     )
 
 
@@ -137,41 +157,37 @@ EXTRACTORS: dict[str, ReaderFn] = {
 }
 
 
-def compute_overall_confidence(field_confidence: dict[str, float]) -> float:
-    """Average confidence across populated (non-zero) fields, or 0.0 if none."""
-    non_zero = [score for score in field_confidence.values() if score > 0.0]
-    if not non_zero:
-        return 0.0
-    return round(sum(non_zero) / len(non_zero), 3)
-
-
 def extract_from_file(
     file_path: Path,
     *,
     preprocess: bool = True,
     artifact_dir: Optional[Path] = None,
 ) -> ExtractionResult:
-    """Dispatch extraction by file type and parse structured NoticeFields."""
+    """Dispatch extraction by file type and parse structured NoticeFields + evidence."""
     input_type = classify_extension(file_path)
     reader = EXTRACTORS.get(input_type)
     if reader is None:
         raise ValueError(f"Unsupported file extension: '{file_path.suffix}'")
 
     payload = reader(file_path, preprocess=preprocess, artifact_dir=artifact_dir)
-    fields, field_confidence = parse_notice_fields(
+    parsed: ParsedNoticeOutput = parse_notice_full(
         payload.text,
+        pages=payload.pages,
         ocr_avg_confidence=payload.ocr_avg_confidence,
         word_confidences=payload.word_confidences,
     )
-    overall_conf = compute_overall_confidence(field_confidence)
 
     return ExtractionResult(
-        fields=fields,
-        field_confidence=field_confidence,
-        overall_confidence=overall_conf,
+        fields=parsed.fields,
+        evidence=parsed.evidence,
+        null_reasons=parsed.null_reasons,
+        ambiguous_candidates=parsed.ambiguous_candidates,
         extraction_method=payload.extraction_method,
         page_count=payload.page_count,
         ocr_avg_confidence=payload.ocr_avg_confidence,
+        word_confidences=payload.word_confidences,
         raw_text=payload.text,
+        pages=payload.pages,
+        input_quality=payload.input_quality,
         artifact_paths=payload.artifact_paths,
     )

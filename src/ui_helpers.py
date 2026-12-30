@@ -84,10 +84,51 @@ def format_field_value(value: Any) -> str:
             if isinstance(item, dict) and "date" in item:
                 label = f" ({item['label']})" if item.get("label") else ""
                 formatted.append(f"{item['date']}{label}")
+            elif isinstance(item, dict) and "label" in item and "amount" in item:
+                formatted.append(f"{item['label']}: {item['amount']:g}")
             else:
                 formatted.append(str(item))
         return " • ".join(formatted)
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
     return str(value)
+
+
+def parse_fee_items_text(raw: str) -> tuple[list[dict[str, Any]], Optional[str]]:
+    """Parse 'Label | amount' lines into validated FeeItem dicts."""
+    items: list[dict[str, Any]] = []
+    for line_no, line in enumerate(raw.splitlines(), start=1):
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if "|" not in stripped:
+            return [], f"Fee items line {line_no}: expected 'Label | amount'."
+        label_part, amt_part = stripped.split("|", 1)
+        label = label_part.strip()
+        amt_str = amt_part.strip().replace(",", "").replace("₹", "").replace("Rs.", "").strip()
+        if not label:
+            return [], f"Fee items line {line_no}: label cannot be empty."
+        try:
+            amt = float(amt_str)
+        except ValueError:
+            return [], f"Fee items line {line_no}: '{amt_part.strip()}' is not a valid number."
+        items.append({"label": label, "amount": amt, "raw_text": stripped})
+    return items, None
+
+
+def format_fee_items_text(fee_items: list[Any]) -> str:
+    """Format fee item dicts/models as 'Label | amount' lines for editing."""
+    lines: list[str] = []
+    for entry in fee_items or []:
+        if isinstance(entry, dict):
+            label = str(entry.get("label", "")).strip()
+            amount = entry.get("amount")
+        else:
+            label = str(getattr(entry, "label", "")).strip()
+            amount = getattr(entry, "amount", None)
+        if label and amount is not None:
+            lines.append(f"{label} | {amount}")
+    return "\n".join(lines)
 
 
 def parse_lines_input(raw: str) -> list[str]:
@@ -143,6 +184,8 @@ def load_label_file(label_path: Path) -> dict[str, Any]:
         empty_fields["secondary_categories"] = []
         empty_fields["reference_urls"] = []
         empty_fields["document_language"] = "unknown"
+        empty_fields["fee_items"] = []
+        empty_fields["total_fee"] = None
         return {"_meta": {"verified_by_human": False, "notes": ""}, "fields": empty_fields}
 
     raw = json.loads(label_path.read_text(encoding="utf-8"))

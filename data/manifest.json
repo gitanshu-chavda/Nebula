@@ -191,6 +191,106 @@
       "input_path": "data/raw/difficult/svnit_06_patel_jayanti_circular_difficult_scan.pdf",
       "label_path": "data/labels/difficult/svnit_06_patel_jayanti_circular_difficult_scan.json",
       "noise_notes": "scanned image-only PDF (-10.5 deg skew, shadow, low contrast, noise)"
+    },
+    {
+      "id": "w2_syn_01_fee_valid_control",
+      "tier": "validation_failure",
+      "seed_source": "synthetic_week2_privacy_safe",
+      "input_path": "data/raw/validation_failure/w2_syn_01_fee_valid_control.pdf",
+      "label_path": "data/labels/validation_failure/w2_syn_01_fee_valid_control.json",
+      "noise_notes": "Clean synthetic control fee notice where sum matches total (10,000)."
+    },
+    {
+      "id": "w2_syn_02_fee_wrong_total_clear",
+      "tier": "validation_failure",
+      "seed_source": "synthetic_week2_privacy_safe",
+      "input_path": "data/raw/validation_failure/w2_syn_02_fee_wrong_total_clear.pdf",
+      "label_path": "data/labels/validation_failure/w2_syn_02_fee_wrong_total_clear.json",
+      "noise_notes": "Deliberate math error: 8000+1000+1000=10000 vs printed Total: 9500 (high confidence!)."
+    },
+    {
+      "id": "w2_syn_03_fee_negative_amount",
+      "tier": "validation_failure",
+      "seed_source": "synthetic_week2_privacy_safe",
+      "input_path": "data/raw/validation_failure/w2_syn_03_fee_negative_amount.pdf",
+      "label_path": "data/labels/validation_failure/w2_syn_03_fee_negative_amount.json",
+      "noise_notes": "Deliberate negative fee amount (-500)."
+    },
+    {
+      "id": "w2_syn_04_blank_required_fields",
+      "tier": "validation_failure",
+      "seed_source": "synthetic_week2_privacy_safe",
+      "input_path": "data/raw/validation_failure/w2_syn_04_blank_required_fields.pdf",
+      "label_path": "data/labels/validation_failure/w2_syn_04_blank_required_fields.json",
+      "noise_notes": "Required fields Notice No and Date left blank; system must return null + blank_or_cutoff."
+    },
+    {
+      "id": "w2_syn_05_bad_chronology",
+      "tier": "validation_failure",
+      "seed_source": "synthetic_week2_privacy_safe",
+      "input_path": "data/raw/validation_failure/w2_syn_05_bad_chronology.pdf",
+      "label_path": "data/labels/validation_failure/w2_syn_05_bad_chronology.json",
+      "noise_notes": "Deadline and event date both occur BEFORE issue_date."
+    },
+    {
+      "id": "w2_syn_06_self_reference_corrigendum",
+      "tier": "validation_failure",
+      "seed_source": "synthetic_week2_privacy_safe",
+      "input_path": "data/raw/validation_failure/w2_syn_06_self_reference_corrigendum.pdf",
+      "label_path": "data/labels/validation_failure/w2_syn_06_self_reference_corrigendum.json",
+      "noise_notes": "Deliberate logical error: notice references its own notice_id."
+    },
+    {
+      "id": "w2_syn_07_ambiguous_venue_intra_conflict",
+      "tier": "validation_failure",
+      "seed_source": "synthetic_week2_privacy_safe",
+      "input_path": "data/raw/validation_failure/w2_syn_07_ambiguous_venue_intra_conflict.pdf",
+      "label_path": "data/labels/validation_failure/w2_syn_07_ambiguous_venue_intra_conflict.json",
+      "noise_notes": "Two contradictory Venue lines in the same notice; venue must be null (ambiguous) + conflict."
+    },
+    {
+      "id": "w2_syn_08_blur_skew_low_quality",
+      "tier": "noisy_synthetic",
+      "seed_source": "synthetic_week2_privacy_safe",
+      "input_path": "data/raw/noisy_synthetic/w2_syn_08_blur_skew_low_quality.png",
+      "label_path": "data/labels/noisy_synthetic/w2_syn_08_blur_skew_low_quality.json",
+      "noise_notes": "Heavily blurred, skewed, low-contrast synthetic image notice to test input_quality signal."
+    },
+    {
+      "id": "w2_syn_09_pairA_original_seminar",
+      "tier": "conflict_pair",
+      "seed_source": "synthetic_week2_privacy_safe",
+      "input_path": "data/raw/conflict_pair/w2_syn_09_pairA_original_seminar.pdf",
+      "label_path": "data/labels/conflict_pair/w2_syn_09_pairA_original_seminar.json",
+      "noise_notes": "Original notice for Conflict Pair A (Hall A, 2026-12-24).",
+      "pair_id": "pair_a"
+    },
+    {
+      "id": "w2_syn_10_pairA_corrigendum_seminar",
+      "tier": "conflict_pair",
+      "seed_source": "synthetic_week2_privacy_safe",
+      "input_path": "data/raw/conflict_pair/w2_syn_10_pairA_corrigendum_seminar.pdf",
+      "label_path": "data/labels/conflict_pair/w2_syn_10_pairA_corrigendum_seminar.json",
+      "noise_notes": "Corrigendum to SYN/EVT/2026/100 changing venue to Hall B and date to 2026-12-27.",
+      "pair_id": "pair_a"
+    },
+    {
+      "id": "w2_syn_11_pairB_mess_v1",
+      "tier": "conflict_pair",
+      "seed_source": "synthetic_week2_privacy_safe",
+      "input_path": "data/raw/conflict_pair/w2_syn_11_pairB_mess_v1.txt",
+      "label_path": "data/labels/conflict_pair/w2_syn_11_pairB_mess_v1.json",
+      "noise_notes": "Conflict Pair B doc 1: deadline 2026-12-18, total Rs. 15,000.",
+      "pair_id": "pair_b"
+    },
+    {
+      "id": "w2_syn_12_pairB_mess_v2",
+      "tier": "conflict_pair",
+      "seed_source": "synthetic_week2_privacy_safe",
+      "input_path": "data/raw/conflict_pair/w2_syn_12_pairB_mess_v2.txt",
+      "label_path": "data/labels/conflict_pair/w2_syn_12_pairB_mess_v2.json",
+      "noise_notes": "Conflict Pair B doc 2: same ID, deadline 2026-12-23, total Rs. 16,500.",
+      "pair_id": "pair_b"
     }
   ]
 }

@@ -1,0 +1,40 @@
+{
+  "_meta": {
+    "sample_id": "w2_syn_04_blank_required_fields",
+    "seed_source": "synthetic_week2_privacy_safe",
+    "noise_notes": "Required fields Notice No and Date left blank; system must return null + blank_or_cutoff.",
+    "verified_by_human": false,
+    "notes": "Synthetic Week 2 sample. Review expected output and set verified_by_human=true after checking.",
+    "pair_id": null,
+    "expected_validation_status": "FAILED",
+    "expected_failed_rules": [
+      "required_fields_present"
+    ],
+    "expected_conflicts_present": false
+  },
+  "fields": {
+    "notice_id": null,
+    "title": "Supplementary Exam Registration",
+    "issuing_department": "Examination Cell",
+    "issue_date": null,
+    "event_date": null,
+    "event_time": null,
+    "venue": "Main Auditorium",
+    "venues": [
+      "Main Auditorium"
+    ],
+    "deadline_date": null,
+    "deadlines": [],
+    "all_dates": [],
+    "target_audience": null,
+    "category": "exam",
+    "secondary_categories": [],
+    "references_notice_id": null,
+    "contact_info": "exam@demo-univ.edu",
+    "reference_urls": [],
+    "document_language": "en",
+    "action_items": [],
+    "fee_items": [],
+    "total_fee": null
+  }
+}
