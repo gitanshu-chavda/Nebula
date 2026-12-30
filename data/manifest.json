@@ -1,0 +1,196 @@
+{
+  "samples": [
+    {
+      "id": "svnit_01_hostel_fee_admission_clean",
+      "tier": "clean",
+      "seed_source": "data/raw/custom/svnit_01_hostel_fee_admission.pdf",
+      "input_path": "data/raw/clean/svnit_01_hostel_fee_admission_clean.pdf",
+      "label_path": "data/labels/clean/svnit_01_hostel_fee_admission_clean.json",
+      "noise_notes": "unmodified copy of seed notice"
+    },
+    {
+      "id": "svnit_01_hostel_fee_admission_noisy_skew",
+      "tier": "noisy",
+      "seed_source": "data/raw/custom/svnit_01_hostel_fee_admission.pdf",
+      "input_path": "data/raw/noisy/svnit_01_hostel_fee_admission_noisy_skew.png",
+      "label_path": "data/labels/noisy/svnit_01_hostel_fee_admission_noisy_skew.json",
+      "noise_notes": "rotated 4.5 deg + mild shadow gradient"
+    },
+    {
+      "id": "svnit_01_hostel_fee_admission_noisy_blur",
+      "tier": "noisy",
+      "seed_source": "data/raw/custom/svnit_01_hostel_fee_admission.pdf",
+      "input_path": "data/raw/noisy/svnit_01_hostel_fee_admission_noisy_blur.jpg",
+      "label_path": "data/labels/noisy/svnit_01_hostel_fee_admission_noisy_blur.json",
+      "noise_notes": "mild Gaussian blur + JPEG quality=38"
+    },
+    {
+      "id": "svnit_01_hostel_fee_admission_difficult_scan",
+      "tier": "difficult",
+      "seed_source": "data/raw/custom/svnit_01_hostel_fee_admission.pdf",
+      "input_path": "data/raw/difficult/svnit_01_hostel_fee_admission_difficult_scan.pdf",
+      "label_path": "data/labels/difficult/svnit_01_hostel_fee_admission_difficult_scan.json",
+      "noise_notes": "scanned image-only PDF (11.0 deg skew, shadow, low contrast, noise)"
+    },
+    {
+      "id": "svnit_02_circular_govardhan_nba_clean",
+      "tier": "clean",
+      "seed_source": "data/raw/custom/svnit_02_circular_govardhan_nba.pdf",
+      "input_path": "data/raw/clean/svnit_02_circular_govardhan_nba_clean.pdf",
+      "label_path": "data/labels/clean/svnit_02_circular_govardhan_nba_clean.json",
+      "noise_notes": "unmodified copy of seed notice"
+    },
+    {
+      "id": "svnit_02_circular_govardhan_nba_noisy_skew",
+      "tier": "noisy",
+      "seed_source": "data/raw/custom/svnit_02_circular_govardhan_nba.pdf",
+      "input_path": "data/raw/noisy/svnit_02_circular_govardhan_nba_noisy_skew.png",
+      "label_path": "data/labels/noisy/svnit_02_circular_govardhan_nba_noisy_skew.json",
+      "noise_notes": "rotated -5.0 deg + mild shadow gradient"
+    },
+    {
+      "id": "svnit_02_circular_govardhan_nba_noisy_blur",
+      "tier": "noisy",
+      "seed_source": "data/raw/custom/svnit_02_circular_govardhan_nba.pdf",
+      "input_path": "data/raw/noisy/svnit_02_circular_govardhan_nba_noisy_blur.jpg",
+      "label_path": "data/labels/noisy/svnit_02_circular_govardhan_nba_noisy_blur.json",
+      "noise_notes": "mild Gaussian blur + JPEG quality=38"
+    },
+    {
+      "id": "svnit_02_circular_govardhan_nba_difficult_scan",
+      "tier": "difficult",
+      "seed_source": "data/raw/custom/svnit_02_circular_govardhan_nba.pdf",
+      "input_path": "data/raw/difficult/svnit_02_circular_govardhan_nba_difficult_scan.pdf",
+      "label_path": "data/labels/difficult/svnit_02_circular_govardhan_nba_difficult_scan.json",
+      "noise_notes": "scanned image-only PDF (-10.5 deg skew, shadow, low contrast, noise)"
+    },
+    {
+      "id": "svnit_03_mess_advance_fee_clean",
+      "tier": "clean",
+      "seed_source": "data/raw/custom/svnit_03_mess_advance_fee.pdf",
+      "input_path": "data/raw/clean/svnit_03_mess_advance_fee_clean.pdf",
+      "label_path": "data/labels/clean/svnit_03_mess_advance_fee_clean.json",
+      "noise_notes": "unmodified copy of seed notice"
+    },
+    {
+      "id": "svnit_03_mess_advance_fee_noisy_skew",
+      "tier": "noisy",
+      "seed_source": "data/raw/custom/svnit_03_mess_advance_fee.pdf",
+      "input_path": "data/raw/noisy/svnit_03_mess_advance_fee_noisy_skew.png",
+      "label_path": "data/labels/noisy/svnit_03_mess_advance_fee_noisy_skew.json",
+      "noise_notes": "rotated 4.5 deg + mild shadow gradient"
+    },
+    {
+      "id": "svnit_03_mess_advance_fee_noisy_blur",
+      "tier": "noisy",
+      "seed_source": "data/raw/custom/svnit_03_mess_advance_fee.pdf",
+      "input_path": "data/raw/noisy/svnit_03_mess_advance_fee_noisy_blur.jpg",
+      "label_path": "data/labels/noisy/svnit_03_mess_advance_fee_noisy_blur.json",
+      "noise_notes": "mild Gaussian blur + JPEG quality=38"
+    },
+    {
+      "id": "svnit_03_mess_advance_fee_difficult_scan",
+      "tier": "difficult",
+      "seed_source": "data/raw/custom/svnit_03_mess_advance_fee.pdf",
+      "input_path": "data/raw/difficult/svnit_03_mess_advance_fee_difficult_scan.pdf",
+      "label_path": "data/labels/difficult/svnit_03_mess_advance_fee_difficult_scan.json",
+      "noise_notes": "scanned image-only PDF (11.0 deg skew, shadow, low contrast, noise)"
+    },
+    {
+      "id": "svnit_04_mess_break_service_clean",
+      "tier": "clean",
+      "seed_source": "data/raw/custom/svnit_04_mess_break_service.jpg",
+      "input_path": "data/raw/clean/svnit_04_mess_break_service_clean.jpg",
+      "label_path": "data/labels/clean/svnit_04_mess_break_service_clean.json",
+      "noise_notes": "unmodified copy of seed notice"
+    },
+    {
+      "id": "svnit_04_mess_break_service_noisy_skew",
+      "tier": "noisy",
+      "seed_source": "data/raw/custom/svnit_04_mess_break_service.jpg",
+      "input_path": "data/raw/noisy/svnit_04_mess_break_service_noisy_skew.png",
+      "label_path": "data/labels/noisy/svnit_04_mess_break_service_noisy_skew.json",
+      "noise_notes": "rotated -5.0 deg + mild shadow gradient"
+    },
+    {
+      "id": "svnit_04_mess_break_service_noisy_blur",
+      "tier": "noisy",
+      "seed_source": "data/raw/custom/svnit_04_mess_break_service.jpg",
+      "input_path": "data/raw/noisy/svnit_04_mess_break_service_noisy_blur.jpg",
+      "label_path": "data/labels/noisy/svnit_04_mess_break_service_noisy_blur.json",
+      "noise_notes": "mild Gaussian blur + JPEG quality=38"
+    },
+    {
+      "id": "svnit_04_mess_break_service_difficult_scan",
+      "tier": "difficult",
+      "seed_source": "data/raw/custom/svnit_04_mess_break_service.jpg",
+      "input_path": "data/raw/difficult/svnit_04_mess_break_service_difficult_scan.pdf",
+      "label_path": "data/labels/difficult/svnit_04_mess_break_service_difficult_scan.json",
+      "noise_notes": "scanned image-only PDF (-10.5 deg skew, shadow, low contrast, noise)"
+    },
+    {
+      "id": "svnit_05_mech_project_exam_clean",
+      "tier": "clean",
+      "seed_source": "data/raw/custom/svnit_05_mech_project_exam.pdf",
+      "input_path": "data/raw/clean/svnit_05_mech_project_exam_clean.pdf",
+      "label_path": "data/labels/clean/svnit_05_mech_project_exam_clean.json",
+      "noise_notes": "unmodified copy of seed notice"
+    },
+    {
+      "id": "svnit_05_mech_project_exam_noisy_skew",
+      "tier": "noisy",
+      "seed_source": "data/raw/custom/svnit_05_mech_project_exam.pdf",
+      "input_path": "data/raw/noisy/svnit_05_mech_project_exam_noisy_skew.png",
+      "label_path": "data/labels/noisy/svnit_05_mech_project_exam_noisy_skew.json",
+      "noise_notes": "rotated 4.5 deg + mild shadow gradient"
+    },
+    {
+      "id": "svnit_05_mech_project_exam_noisy_blur",
+      "tier": "noisy",
+      "seed_source": "data/raw/custom/svnit_05_mech_project_exam.pdf",
+      "input_path": "data/raw/noisy/svnit_05_mech_project_exam_noisy_blur.jpg",
+      "label_path": "data/labels/noisy/svnit_05_mech_project_exam_noisy_blur.json",
+      "noise_notes": "mild Gaussian blur + JPEG quality=38"
+    },
+    {
+      "id": "svnit_05_mech_project_exam_difficult_scan",
+      "tier": "difficult",
+      "seed_source": "data/raw/custom/svnit_05_mech_project_exam.pdf",
+      "input_path": "data/raw/difficult/svnit_05_mech_project_exam_difficult_scan.pdf",
+      "label_path": "data/labels/difficult/svnit_05_mech_project_exam_difficult_scan.json",
+      "noise_notes": "scanned image-only PDF (11.0 deg skew, shadow, low contrast, noise)"
+    },
+    {
+      "id": "svnit_06_patel_jayanti_circular_clean",
+      "tier": "clean",
+      "seed_source": "data/raw/custom/svnit_06_patel_jayanti_circular.pdf",
+      "input_path": "data/raw/clean/svnit_06_patel_jayanti_circular_clean.pdf",
+      "label_path": "data/labels/clean/svnit_06_patel_jayanti_circular_clean.json",
+      "noise_notes": "unmodified copy of seed notice"
+    },
+    {
+      "id": "svnit_06_patel_jayanti_circular_noisy_skew",
+      "tier": "noisy",
+      "seed_source": "data/raw/custom/svnit_06_patel_jayanti_circular.pdf",
+      "input_path": "data/raw/noisy/svnit_06_patel_jayanti_circular_noisy_skew.png",
+      "label_path": "data/labels/noisy/svnit_06_patel_jayanti_circular_noisy_skew.json",
+      "noise_notes": "rotated -5.0 deg + mild shadow gradient"
+    },
+    {
+      "id": "svnit_06_patel_jayanti_circular_noisy_blur",
+      "tier": "noisy",
+      "seed_source": "data/raw/custom/svnit_06_patel_jayanti_circular.pdf",
+      "input_path": "data/raw/noisy/svnit_06_patel_jayanti_circular_noisy_blur.jpg",
+      "label_path": "data/labels/noisy/svnit_06_patel_jayanti_circular_noisy_blur.json",
+      "noise_notes": "mild Gaussian blur + JPEG quality=38"
+    },
+    {
+      "id": "svnit_06_patel_jayanti_circular_difficult_scan",
+      "tier": "difficult",
+      "seed_source": "data/raw/custom/svnit_06_patel_jayanti_circular.pdf",
+      "input_path": "data/raw/difficult/svnit_06_patel_jayanti_circular_difficult_scan.pdf",
+      "label_path": "data/labels/difficult/svnit_06_patel_jayanti_circular_difficult_scan.json",
+      "noise_notes": "scanned image-only PDF (-10.5 deg skew, shadow, low contrast, noise)"
+    }
+  ]
+}

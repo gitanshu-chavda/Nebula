@@ -1,0 +1,491 @@
+"""Automated evaluation comparing baseline vs. preprocessed extraction accuracy.
+
+Both baseline (preprocess=False) and preprocessed (preprocess=True) runs use the
+exact same labelled samples and identical field comparison rules. Missing values,
+wrong values, hallucinations, and pipeline failures always count as errors.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from collections import defaultdict
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Optional
+
+from src.config import MANIFEST_PATH, PROJECT_ROOT, REPORTS_DIR
+from src.schemas import CORE_FIELD_NAMES
+
+EXACT_MATCH_FIELDS = frozenset(
+    {
+        "notice_id",
+        "references_notice_id",
+        "issue_date",
+        "event_date",
+        "deadline_date",
+        "category",
+        "document_language",
+    }
+)
+FUZZY_TEXT_FIELDS = frozenset(
+    {
+        "title",
+        "issuing_department",
+        "venue",
+        "target_audience",
+        "event_time",
+        "contact_info",
+    }
+)
+EXACT_SET_FIELDS = frozenset({"all_dates", "secondary_categories", "reference_urls"})
+LIST_FIELDS = frozenset({"action_items", "venues", "deadlines"})
+
+FUZZY_PASS_THRESHOLD = 0.80
+LIST_PASS_THRESHOLD = 0.80
+
+
+@dataclass
+class FieldScore:
+    """Comparison outcome for one field on one sample."""
+
+    field: str
+    expected: Any
+    predicted: Any
+    correct: bool
+    similarity: float
+    outcome: str  # "match", "match_null", "missing", "wrong", "hallucinated", "error"
+
+
+def normalize_text(value: str) -> str:
+    """Lowercase, strip punctuation edges, and collapse whitespace for comparison."""
+    text = value.lower().strip()
+    text = re.sub(r"[\s\-–]+", " ", text)
+    text = re.sub(r"[,.;:()\[\]{}\"'`]+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def normalize_id(value: str) -> str:
+    """Canonicalize notice IDs (case-insensitive, trim surrounding spaces/punct)."""
+    text = value.upper().strip().strip(".,;:")
+    return re.sub(r"\s+", "", text)
+
+
+def _token_f1(expected: str, predicted: str) -> float:
+    exp_tokens = normalize_text(expected).split()
+    pred_tokens = normalize_text(predicted).split()
+    if not exp_tokens and not pred_tokens:
+        return 1.0
+    if not exp_tokens or not pred_tokens:
+        return 0.0
+    exp_counts: dict[str, int] = defaultdict(int)
+    pred_counts: dict[str, int] = defaultdict(int)
+    for t in exp_tokens:
+        exp_counts[t] += 1
+    for t in pred_tokens:
+        pred_counts[t] += 1
+    overlap = sum(min(exp_counts[t], pred_counts[t]) for t in exp_counts)
+    if overlap == 0:
+        return 0.0
+    precision = overlap / len(pred_tokens)
+    recall = overlap / len(exp_tokens)
+    return (2 * precision * recall) / (precision + recall)
+
+
+def _list_f1(expected_items: list[str], predicted_items: list[str]) -> float:
+    if not expected_items and not predicted_items:
+        return 1.0
+    if not expected_items or not predicted_items:
+        return 0.0
+
+    remaining_pred = list(predicted_items)
+    matched = 0.0
+    for exp in expected_items:
+        best_idx = -1
+        best_sim = 0.0
+        for idx, pred in enumerate(remaining_pred):
+            sim = _token_f1(exp, pred)
+            if sim > best_sim:
+                best_sim = sim
+                best_idx = idx
+        if best_idx >= 0 and best_sim >= 0.70:
+            matched += best_sim
+            remaining_pred.pop(best_idx)
+
+    precision = matched / len(predicted_items)
+    recall = matched / len(expected_items)
+    if precision + recall == 0:
+        return 0.0
+    return (2 * precision * recall) / (precision + recall)
+
+
+def compare_field(field_name: str, expected: Any, predicted: Any, *, pipeline_failed: bool = False) -> FieldScore:
+    """Compare one expected vs. predicted field using deterministic rules."""
+    if pipeline_failed:
+        return FieldScore(field_name, expected, predicted, False, 0.0, "error")
+
+    # Normalize exact-set fields (e.g. ISO dates, URLs, secondary categories)
+    if field_name in EXACT_SET_FIELDS:
+        exp_set = {str(x).strip().lower().rstrip("/") for x in (expected or []) if str(x).strip()}
+        pred_set = {str(x).strip().lower().rstrip("/") for x in (predicted or []) if str(x).strip()}
+        if not exp_set and not pred_set:
+            return FieldScore(field_name, sorted(exp_set), sorted(pred_set), True, 1.0, "match_null")
+        if exp_set and not pred_set:
+            return FieldScore(field_name, sorted(exp_set), sorted(pred_set), False, 0.0, "missing")
+        if not exp_set and pred_set:
+            return FieldScore(field_name, sorted(exp_set), sorted(pred_set), False, 0.0, "hallucinated")
+        overlap = len(exp_set & pred_set)
+        precision = overlap / len(pred_set)
+        recall = overlap / len(exp_set)
+        f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
+        ok = f1 >= LIST_PASS_THRESHOLD
+        return FieldScore(field_name, sorted(exp_set), sorted(pred_set), ok, round(f1, 4), "match" if ok else "wrong")
+
+    # Normalize list fields (deadlines compare by ISO date; others by fuzzy token F1)
+    if field_name in LIST_FIELDS:
+        if field_name == "deadlines":
+            exp_dates = {
+                (x["date"] if isinstance(x, dict) else getattr(x, "date", str(x))).strip()
+                for x in (expected or [])
+                if x
+            }
+            pred_dates = {
+                (x["date"] if isinstance(x, dict) else getattr(x, "date", str(x))).strip()
+                for x in (predicted or [])
+                if x
+            }
+            if not exp_dates and not pred_dates:
+                return FieldScore(field_name, [], [], True, 1.0, "match_null")
+            if exp_dates and not pred_dates:
+                return FieldScore(field_name, sorted(exp_dates), [], False, 0.0, "missing")
+            if not exp_dates and pred_dates:
+                return FieldScore(field_name, [], sorted(pred_dates), False, 0.0, "hallucinated")
+            overlap = len(exp_dates & pred_dates)
+            precision = overlap / len(pred_dates)
+            recall = overlap / len(exp_dates)
+            f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
+            ok = f1 >= LIST_PASS_THRESHOLD
+            return FieldScore(field_name, sorted(exp_dates), sorted(pred_dates), ok, round(f1, 4), "match" if ok else "wrong")
+
+        exp_list = [str(x).strip() for x in (expected or []) if str(x).strip()]
+        pred_list = [str(x).strip() for x in (predicted or []) if str(x).strip()]
+        if not exp_list and not pred_list:
+            return FieldScore(field_name, exp_list, pred_list, True, 1.0, "match_null")
+        if exp_list and not pred_list:
+            return FieldScore(field_name, exp_list, pred_list, False, 0.0, "missing")
+        if not exp_list and pred_list:
+            return FieldScore(field_name, exp_list, pred_list, False, 0.0, "hallucinated")
+        sim = round(_list_f1(exp_list, pred_list), 4)
+        ok = sim >= LIST_PASS_THRESHOLD
+        return FieldScore(field_name, exp_list, pred_list, ok, sim, "match" if ok else "wrong")
+
+    exp_str = str(expected).strip() if expected is not None and str(expected).strip() else None
+    pred_str = str(predicted).strip() if predicted is not None and str(predicted).strip() else None
+
+    if exp_str is None and pred_str is None:
+        return FieldScore(field_name, None, None, True, 1.0, "match_null")
+    if exp_str is not None and pred_str is None:
+        return FieldScore(field_name, exp_str, None, False, 0.0, "missing")
+    if exp_str is None and pred_str is not None:
+        return FieldScore(field_name, None, pred_str, False, 0.0, "hallucinated")
+
+    assert exp_str is not None and pred_str is not None
+
+    if field_name in EXACT_MATCH_FIELDS:
+        if field_name in ("notice_id", "references_notice_id"):
+            ok = normalize_id(exp_str) == normalize_id(pred_str)
+        else:
+            ok = exp_str.strip().lower() == pred_str.strip().lower()
+        return FieldScore(field_name, exp_str, pred_str, ok, 1.0 if ok else 0.0, "match" if ok else "wrong")
+
+    # Fuzzy / token-F1 text comparison
+    sim = round(_token_f1(exp_str, pred_str), 4)
+    ok = normalize_text(exp_str) == normalize_text(pred_str) or sim >= FUZZY_PASS_THRESHOLD
+    return FieldScore(field_name, exp_str, pred_str, ok, sim, "match" if ok else "wrong")
+
+
+def compare_record(
+    expected_fields: dict[str, Any],
+    predicted_fields: dict[str, Any],
+    *,
+    pipeline_failed: bool = False,
+) -> dict[str, Any]:
+    """Score all 13 finalized fields for one sample."""
+    scores: list[FieldScore] = []
+    for name in CORE_FIELD_NAMES:
+        scores.append(
+            compare_field(
+                name,
+                expected_fields.get(name),
+                predicted_fields.get(name) if not pipeline_failed else None,
+                pipeline_failed=pipeline_failed,
+            )
+        )
+    correct_count = sum(1 for s in scores if s.correct)
+    total_count = len(scores)
+    return {
+        "correct_fields": correct_count,
+        "total_fields": total_count,
+        "field_accuracy": round(correct_count / total_count, 4) if total_count else 0.0,
+        "exact_record_match": correct_count == total_count,
+        "avg_similarity": round(sum(s.similarity for s in scores) / total_count, 4) if total_count else 0.0,
+        "fields": [asdict(s) for s in scores],
+    }
+
+
+def _resolve_manifest_path(raw: str, base_dir: Path) -> Path:
+    path = Path(raw)
+    return path if path.is_absolute() else (base_dir / path)
+
+
+def _aggregate_run(sample_results: list[dict[str, Any]]) -> dict[str, Any]:
+    total_samples = len(sample_results)
+    if total_samples == 0:
+        return {
+            "sample_count": 0,
+            "pipeline_failures": 0,
+            "overall_field_accuracy": 0.0,
+            "exact_record_accuracy": 0.0,
+            "avg_similarity": 0.0,
+            "by_tier": {},
+            "by_field": {},
+        }
+
+    total_fields = sum(r["comparison"]["total_fields"] for r in sample_results)
+    total_correct = sum(r["comparison"]["correct_fields"] for r in sample_results)
+    exact_matches = sum(1 for r in sample_results if r["comparison"]["exact_record_match"])
+    pipeline_failures = sum(1 for r in sample_results if r["status"] != "ok")
+    avg_sim = sum(r["comparison"]["avg_similarity"] for r in sample_results) / total_samples
+
+    tier_buckets: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    field_buckets: dict[str, list[bool]] = defaultdict(list)
+    field_outcomes: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+
+    for r in sample_results:
+        tier_buckets[r["tier"]].append(r)
+        for f in r["comparison"]["fields"]:
+            field_buckets[f["field"]].append(bool(f["correct"]))
+            field_outcomes[f["field"]][f["outcome"]] += 1
+
+    by_tier = {}
+    for tier, items in sorted(tier_buckets.items()):
+        tf = sum(x["comparison"]["total_fields"] for x in items)
+        tc = sum(x["comparison"]["correct_fields"] for x in items)
+        ex = sum(1 for x in items if x["comparison"]["exact_record_match"])
+        by_tier[tier] = {
+            "sample_count": len(items),
+            "field_accuracy": round(tc / tf, 4) if tf else 0.0,
+            "exact_record_accuracy": round(ex / len(items), 4) if items else 0.0,
+            "pipeline_failures": sum(1 for x in items if x["status"] != "ok"),
+        }
+
+    by_field = {}
+    for field_name in CORE_FIELD_NAMES:
+        hits = field_buckets[field_name]
+        by_field[field_name] = {
+            "accuracy": round(sum(hits) / len(hits), 4) if hits else 0.0,
+            "outcomes": dict(field_outcomes[field_name]),
+        }
+
+    return {
+        "sample_count": total_samples,
+        "pipeline_failures": pipeline_failures,
+        "overall_field_accuracy": round(total_correct / total_fields, 4) if total_fields else 0.0,
+        "exact_record_accuracy": round(exact_matches / total_samples, 4),
+        "avg_similarity": round(avg_sim, 4),
+        "by_tier": by_tier,
+        "by_field": by_field,
+    }
+
+
+def evaluate_dataset(
+    manifest_path: Path = MANIFEST_PATH,
+    *,
+    report_path: Optional[Path] = REPORTS_DIR / "eval_summary.json",
+    save_preprocessed: bool = False,
+) -> dict[str, Any]:
+    """Evaluate baseline vs. preprocessed pipeline across every sample in manifest.json."""
+    from src.pipeline import run_pipeline
+
+    if not manifest_path.is_file():
+        raise FileNotFoundError(
+            f"Manifest not found at {manifest_path}. Add labelled notices and generate manifest.json first."
+        )
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    samples = manifest.get("samples", [])
+    if not samples:
+        raise ValueError(f"Manifest {manifest_path} contains no samples.")
+
+    baseline_runs: list[dict[str, Any]] = []
+    preprocessed_runs: list[dict[str, Any]] = []
+
+    for entry in samples:
+        sample_id = entry["id"]
+        tier = entry.get("tier", "unspecified")
+        input_path = _resolve_manifest_path(entry["input_path"], PROJECT_ROOT)
+        label_path = _resolve_manifest_path(entry["label_path"], PROJECT_ROOT)
+
+        expected = json.loads(label_path.read_text(encoding="utf-8"))
+        if isinstance(expected, dict) and "fields" in expected and isinstance(expected["fields"], dict):
+            expected_fields = expected["fields"]
+        else:
+            expected_fields = expected
+
+        for preprocess_flag, collector in ((False, baseline_runs), (True, preprocessed_runs)):
+            res = run_pipeline(
+                input_path,
+                preprocess=preprocess_flag,
+                save_preprocessed=save_preprocessed and preprocess_flag,
+            )
+            failed = res.status != "ok"
+            comparison = compare_record(
+                expected_fields,
+                res.fields.model_dump() if not failed else {},
+                pipeline_failed=failed,
+            )
+            collector.append(
+                {
+                    "id": sample_id,
+                    "tier": tier,
+                    "input_path": str(input_path),
+                    "status": res.status,
+                    "error": res.error.model_dump() if res.error else None,
+                    "extraction_method": res.input_metadata.extraction_method,
+                    "overall_confidence": res.overall_confidence,
+                    "comparison": comparison,
+                }
+            )
+
+    baseline_summary = _aggregate_run(baseline_runs)
+    preprocessed_summary = _aggregate_run(preprocessed_runs)
+
+    field_delta = round(
+        preprocessed_summary["overall_field_accuracy"] - baseline_summary["overall_field_accuracy"],
+        4,
+    )
+    record_delta = round(
+        preprocessed_summary["exact_record_accuracy"] - baseline_summary["exact_record_accuracy"],
+        4,
+    )
+
+    tier_deltas = {}
+    for tier in sorted(set(baseline_summary["by_tier"]) | set(preprocessed_summary["by_tier"])):
+        b_acc = baseline_summary["by_tier"].get(tier, {}).get("field_accuracy", 0.0)
+        p_acc = preprocessed_summary["by_tier"].get(tier, {}).get("field_accuracy", 0.0)
+        tier_deltas[tier] = round(p_acc - b_acc, 4)
+
+    field_deltas = {
+        name: round(
+            preprocessed_summary["by_field"][name]["accuracy"]
+            - baseline_summary["by_field"][name]["accuracy"],
+            4,
+        )
+        for name in CORE_FIELD_NAMES
+    }
+
+    report = {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "manifest_path": str(manifest_path),
+        "comparison_rules": {
+            "exact_match_fields": sorted(EXACT_MATCH_FIELDS),
+            "fuzzy_text_fields": sorted(FUZZY_TEXT_FIELDS),
+            "exact_set_fields": sorted(EXACT_SET_FIELDS),
+            "fuzzy_pass_threshold": FUZZY_PASS_THRESHOLD,
+            "list_fields": sorted(LIST_FIELDS),
+            "list_pass_threshold": LIST_PASS_THRESHOLD,
+        },
+        "baseline": baseline_summary,
+        "preprocessed": preprocessed_summary,
+        "delta": {
+            "overall_field_accuracy": field_delta,
+            "exact_record_accuracy": record_delta,
+            "by_tier": tier_deltas,
+            "by_field": field_deltas,
+        },
+        "samples": {
+            "baseline": baseline_runs,
+            "preprocessed": preprocessed_runs,
+        },
+    }
+
+    if report_path is not None:
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+    return report
+
+
+def format_report_table(report: dict[str, Any]) -> str:
+    """Render a crisp console summary comparing baseline vs. preprocessed."""
+    b = report["baseline"]
+    p = report["preprocessed"]
+    d = report["delta"]
+
+    lines = [
+        "=== Nebula Week 1 Evaluation Summary ===",
+        f"Samples evaluated: {p['sample_count']}  (failures: baseline={b['pipeline_failures']}, preprocessed={p['pipeline_failures']})",
+        "",
+        f"{'Metric':<28} {'Baseline':>10} {'Preproc':>10} {'Delta':>10}",
+        "-" * 60,
+        f"{'Overall Field Accuracy':<28} {b['overall_field_accuracy']*100:>9.1f}% {p['overall_field_accuracy']*100:>9.1f}% {d['overall_field_accuracy']*100:>+9.1f}%",
+        f"{'Exact Record Accuracy':<28} {b['exact_record_accuracy']*100:>9.1f}% {p['exact_record_accuracy']*100:>9.1f}% {d['exact_record_accuracy']*100:>+9.1f}%",
+        f"{'Average Similarity':<28} {b['avg_similarity']*100:>9.1f}% {p['avg_similarity']*100:>9.1f}% {(p['avg_similarity']-b['avg_similarity'])*100:>+9.1f}%",
+        "",
+        "By Difficulty Tier (field accuracy):",
+        f"{'Tier':<28} {'Baseline':>10} {'Preproc':>10} {'Delta':>10}",
+        "-" * 60,
+    ]
+    for tier in sorted(set(b["by_tier"]) | set(p["by_tier"])):
+        bt = b["by_tier"].get(tier, {}).get("field_accuracy", 0.0)
+        pt = p["by_tier"].get(tier, {}).get("field_accuracy", 0.0)
+        dt = d["by_tier"].get(tier, 0.0)
+        lines.append(f"{tier:<28} {bt*100:>9.1f}% {pt*100:>9.1f}% {dt*100:>+9.1f}%")
+
+    lines.extend(
+        [
+            "",
+            "By Field (accuracy):",
+            f"{'Field':<28} {'Baseline':>10} {'Preproc':>10} {'Delta':>10}",
+            "-" * 60,
+        ]
+    )
+    for field_name in CORE_FIELD_NAMES:
+        bf = b["by_field"].get(field_name, {}).get("accuracy", 0.0)
+        pf = p["by_field"].get(field_name, {}).get("accuracy", 0.0)
+        df = d["by_field"].get(field_name, 0.0)
+        lines.append(f"{field_name:<28} {bf*100:>9.1f}% {pf*100:>9.1f}% {df*100:>+9.1f}%")
+
+    return "\n".join(lines)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Evaluate baseline vs. preprocessed Nebula pipeline.")
+    parser.add_argument("--manifest", type=Path, default=MANIFEST_PATH, help="Path to data/manifest.json")
+    parser.add_argument(
+        "--report",
+        type=Path,
+        default=REPORTS_DIR / "eval_summary.json",
+        help="Where to write the JSON evaluation report",
+    )
+    parser.add_argument(
+        "--save-preprocessed",
+        action="store_true",
+        help="Save cleaned debug artifacts under artifacts/preprocessed/",
+    )
+    args = parser.parse_args()
+
+    report = evaluate_dataset(
+        args.manifest,
+        report_path=args.report,
+        save_preprocessed=args.save_preprocessed,
+    )
+    print(format_report_table(report))
+    print(f"\nSaved full JSON report to: {args.report}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,39 @@
+{
+  "_meta": {
+    "sample_id": "svnit_02_circular_govardhan_nba_noisy_skew",
+    "seed_source": "data/raw/custom/svnit_02_circular_govardhan_nba.pdf",
+    "noise_notes": "rotated -5.0 deg + mild shadow gradient",
+    "verified_by_human": true,
+    "notes": "Real SVNIT scanned image-only PDF. Bilingual Hindi + English! Handwritten number 1870. References Circular No. E/NBA/113 dated 16.04.2026. Multi-date notice."
+  },
+  "fields": {
+    "notice_id": "E/1870",
+    "title": "Circular",
+    "issuing_department": "Registrar",
+    "issue_date": "2026-10-23",
+    "event_date": "2026-11-09",
+    "event_time": null,
+    "venue": null,
+    "venues": [],
+    "deadline_date": null,
+    "deadlines": [],
+    "all_dates": [
+      "2026-04-16",
+      "2026-04-18",
+      "2026-10-23",
+      "2026-10-24",
+      "2026-11-09",
+      "2026-11-10"
+    ],
+    "target_audience": "All the students and the staff",
+    "category": "holiday",
+    "secondary_categories": [
+      "corrigendum"
+    ],
+    "references_notice_id": "E/NBA/113",
+    "contact_info": null,
+    "reference_urls": [],
+    "document_language": "hi+en",
+    "action_items": []
+  }
+}

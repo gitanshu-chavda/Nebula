@@ -1,6 +1,7 @@
 # Python
 __pycache__/
 *.pyc
+*.pyo
 
 # Virtual environment
 .venv/
@@ -11,13 +12,18 @@ venv/
 
 # IDE
 .vscode/
+.idea/
 
 # Temporary files
 *.log
 .DS_Store
+Thumbs.db
 
 # Environment secrets
 .env
+
+# Generated debug / preprocessed artifacts
+artifacts/
 
 # Large experimental files
 *.onnx

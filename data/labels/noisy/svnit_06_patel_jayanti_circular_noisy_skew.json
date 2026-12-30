@@ -1,0 +1,35 @@
+{
+  "_meta": {
+    "sample_id": "svnit_06_patel_jayanti_circular_noisy_skew",
+    "seed_source": "data/raw/custom/svnit_06_patel_jayanti_circular.pdf",
+    "noise_notes": "rotated -5.0 deg + mild shadow gradient",
+    "verified_by_human": false,
+    "notes": "Real SVNIT scanned image-only PDF. Bilingual Hindi + English! Handwritten number 1920 and upload team note. Real letterhead typo 'NATIOINAL'."
+  },
+  "fields": {
+    "notice_id": "E/1920",
+    "title": "Circular",
+    "issuing_department": "Registrar",
+    "issue_date": "2026-10-27",
+    "event_date": "2026-10-31",
+    "event_time": "8:30 AM",
+    "venue": "Main Gate",
+    "venues": [
+      "Main Gate"
+    ],
+    "deadline_date": null,
+    "deadlines": [],
+    "all_dates": [
+      "2026-10-27",
+      "2026-10-31"
+    ],
+    "target_audience": "All the students and employees",
+    "category": "event",
+    "secondary_categories": [],
+    "references_notice_id": null,
+    "contact_info": null,
+    "reference_urls": [],
+    "document_language": "hi+en",
+    "action_items": []
+  }
+}
