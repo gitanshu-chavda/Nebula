@@ -1,0 +1,42 @@
+{
+  "_meta": {
+    "sample_id": "w2_syn_06_self_reference_corrigendum",
+    "seed_source": "synthetic_week2_privacy_safe",
+    "noise_notes": "Deliberate logical error: notice references its own notice_id.",
+    "verified_by_human": false,
+    "notes": "Synthetic Week 2 sample. Review expected output and set verified_by_human=true after checking.",
+    "pair_id": null,
+    "expected_validation_status": "FAILED",
+    "expected_failed_rules": [
+      "no_self_reference"
+    ],
+    "expected_conflicts_present": true
+  },
+  "fields": {
+    "notice_id": "SYN/COR/2026/06",
+    "title": "Corrigendum to Lab Allotment",
+    "issuing_department": "Academic Section",
+    "issue_date": "2026-12-08",
+    "event_date": null,
+    "event_time": null,
+    "venue": "Lab Block B",
+    "venues": [
+      "Lab Block B"
+    ],
+    "deadline_date": null,
+    "deadlines": [],
+    "all_dates": [
+      "2026-12-08"
+    ],
+    "target_audience": null,
+    "category": "corrigendum",
+    "secondary_categories": [],
+    "references_notice_id": "SYN/COR/2026/06",
+    "contact_info": null,
+    "reference_urls": [],
+    "document_language": "en",
+    "action_items": [],
+    "fee_items": [],
+    "total_fee": null
+  }
+}

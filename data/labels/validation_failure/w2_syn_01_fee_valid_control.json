@@ -1,0 +1,62 @@
+{
+  "_meta": {
+    "sample_id": "w2_syn_01_fee_valid_control",
+    "seed_source": "synthetic_week2_privacy_safe",
+    "noise_notes": "Clean synthetic control fee notice where sum matches total (10,000).",
+    "verified_by_human": false,
+    "notes": "Synthetic Week 2 sample. Review expected output and set verified_by_human=true after checking.",
+    "pair_id": null,
+    "expected_validation_status": "PASSED",
+    "expected_failed_rules": [],
+    "expected_conflicts_present": false
+  },
+  "fields": {
+    "notice_id": "SYN/FEE/2026/01",
+    "title": "Semester Hostel Fee Schedule",
+    "issuing_department": "Hostel Section",
+    "issue_date": "2026-12-01",
+    "event_date": null,
+    "event_time": null,
+    "venue": null,
+    "venues": [],
+    "deadline_date": "2026-12-20",
+    "deadlines": [
+      {
+        "date": "2026-12-20",
+        "label": "primary"
+      }
+    ],
+    "all_dates": [
+      "2026-12-01",
+      "2026-12-20"
+    ],
+    "target_audience": "B.Tech 2nd Year Students",
+    "category": "deadline",
+    "secondary_categories": [
+      "academic"
+    ],
+    "references_notice_id": null,
+    "contact_info": "hostel@demo-univ.edu",
+    "reference_urls": [],
+    "document_language": "en",
+    "action_items": [],
+    "fee_items": [
+      {
+        "label": "Tuition Fee",
+        "amount": 8000.0,
+        "raw_text": "Tuition Fee: Rs. 8,000"
+      },
+      {
+        "label": "Lab Fee",
+        "amount": 1000.0,
+        "raw_text": "Lab Fee: Rs. 1,000"
+      },
+      {
+        "label": "Library Fee",
+        "amount": 1000.0,
+        "raw_text": "Library Fee: Rs. 1,000"
+      }
+    ],
+    "total_fee": 10000.0
+  }
+}

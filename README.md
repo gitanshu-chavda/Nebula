@@ -2,152 +2,175 @@
 
 **Track:** CEV × ACM Genesis 2.0 / Data & AI / Problem Statement 03 — Nebula  
 **Domain:** Official Notices & Updates (`.pdf`, `.txt`, scanned PDFs, and notice images)  
-**Current Milestone:** Week 1 — Core extraction engine
+**Current Milestone:** Week 2 — Intelligence and verification engine
 
-Nebula converts messy official notices (digital PDFs, plain text, skewed/blurred scans, low-contrast photos, and corrigenda) into validated, structured JSON records with per-field confidence scores—setting up cross-notice conflict detection and human-in-the-loop review in Weeks 2–4.
-
----
-
-## Finalized Output Schema (19 Fields)
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `notice_id` | `str \| null` | Unique notice/circular identifier (e.g., `Hostel Section/2325/2026-27`) |
-| `title` | `str \| null` | Subject / heading of the notice |
-| `issuing_department` | `str \| null` | Issuing office, cell, or department |
-| `issue_date` | `str \| null` | Publication date (normalized ISO `YYYY-MM-DD`) |
-| `event_date` | `str \| null` | Primary event, start, or exam date (ISO `YYYY-MM-DD`) |
-| `event_time` | `str \| null` | Normalized time or range (e.g., `02:30 PM - 05:00 PM`) |
-| `venue` | `str \| null` | Primary location, hall, or room string |
-| `venues` | `list[str]` | All active venues/rooms/Bhavans mentioned (excludes "closed" hostel lines) |
-| `deadline_date` | `str \| null` | Primary submission/action deadline (ISO `YYYY-MM-DD`) |
-| `deadlines` | `list[{date, label}]` | Structured deadline tiers (e.g., without fine vs. late-fine windows) |
-| `all_dates` | `list[str]` | All unique ISO dates extracted from the notice (used for year-typo checks) |
-| `target_audience` | `str \| null` | Intended recipients / eligible students |
-| `category` | `Literal \| null` | `exam`, `event`, `deadline`, `holiday`, `academic`, `corrigendum`, `general` |
-| `secondary_categories` | `list[Literal]` | Additional applicable categories for hybrid notices (e.g., `["corrigendum"]`) |
-| `references_notice_id` | `str \| null` | Earlier notice amended or referenced (for Week 2 conflict detection) |
-| `contact_info` | `str \| null` | Email and/or phone number(s) |
-| `reference_urls` | `list[str]` | Official portal/reference URLs (e.g., MIS payment portal) |
-| `document_language` | `Literal` | Script detection: `en`, `hi`, `hi+en`, `unknown` |
-| `action_items` | `list[str]` | Required documents or action steps |
-
-Each run wraps these fields with `input_metadata`, `field_confidence` (`0.0–1.0` per field), `overall_confidence`, `validation` (`is_valid`, `errors`, `warnings`), `status`, and `error`.
+Nebula converts messy official notices into validated, structured JSON records with **4-signal measurable confidence scores**, **independent rule-based validation**, **3-scope conflict detection** (intra-document, cross-attempt, cross-document), **null-with-reason abstention**, and **verbatim per-field evidence** (`source_text` + 1-indexed `page`).
 
 ---
 
-## Architecture
+## Architecture (Week 2 Flow)
 
 ```text
-Raw input (.pdf / .txt / image)
+Raw input (.pdf / .txt / image) — kept byte-for-byte unchanged
    │
    ▼
-Input Guard & Provenance (missing / empty / corrupt / unsupported)
+Input Guard (missing / empty / corrupted / unsupported -> clean JSON error)
    │
    ▼
-Preprocessing (optional, preserves original file)
-   ├── text_cleaner.py   (NFKC, ligatures, hyphen-wrap rejoin, whitespace)
-   └── image_cleaner.py  (OpenCV: grayscale, upscale, illumination norm, denoise, deskew, threshold)
+Dual-Pass Extraction (src/extraction/)
+   ├── Pass A: Baseline (no preprocessing)
+   ├── Pass B: Preprocessed (OpenCV deskew/denoise/contrast + text cleaner)
+   ├── Evidence mapping (verbatim source_text + page number)
+   └── Null-with-reason (not_present / ambiguous / unreadable_ocr / invalid_format / blank_or_cutoff)
    │
    ▼
-Extraction (modular registry in src/extraction/extractor.py)
-   ├── pdf_reader.py     (PyMuPDF text + auto OCR fallback for scanned pages)
-   ├── ocr_engine.py     (Tesseract OCR with word-level confidences)
-   └── field_parser.py   (regex + heuristics -> 19 fields + confidence scores)
+Confidence Scoring (src/confidence/scorer.py — 4 measurable signals)
    │
    ▼
-Validation (src/validation/validator.py — Pydantic v2 + independent rules)
+Independent Validation (src/validation/validator.py — Pydantic v2 + rule IDs)
    │
    ▼
-Structured JSON Output  ──►  Evaluator (baseline vs. preprocessed, identical rules)
+Conflict Detection (src/conflicts/detector.py — intra-doc / cross-attempt / cross-doc)
+   │
+   ▼
+Strict Week 2 JSON Output: { fields, confidence, validation, conflicts, evidence, metadata }
 ```
 
 ---
 
-## Setup Instructions
+## Structured Output Schema (21 Fields)
 
-### 1. Python Environment (Python 3.13 recommended)
+Includes all **19 Week 1 fields** plus **2 optional numeric fee fields** for mathematical sum checks:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `notice_id` | `str \| null` | Unique notice/circular identifier (**required**) |
+| `title` | `str \| null` | Subject / heading (**required**) |
+| `issuing_department` | `str \| null` | Issuing office, cell, or department |
+| `issue_date` | `str \| null` | Publication date, ISO `YYYY-MM-DD` (**required**) |
+| `event_date` | `str \| null` | Primary event, start, or exam date (ISO `YYYY-MM-DD`) |
+| `event_time` | `str \| null` | Normalized time or range |
+| `venue` | `str \| null` | Primary location, hall, or room |
+| `venues` | `list[str]` | All active venues/rooms/Bhavans mentioned |
+| `deadline_date` | `str \| null` | Primary submission/action deadline (ISO `YYYY-MM-DD`) |
+| `deadlines` | `list[{date, label}]` | Structured deadline tiers |
+| `all_dates` | `list[str]` | All unique ISO dates extracted from the notice |
+| `target_audience` | `str \| null` | Intended recipients / eligible students |
+| `category` | `Literal \| null` | `exam`, `event`, `deadline`, `holiday`, `academic`, `corrigendum`, `general` |
+| `secondary_categories` | `list[Literal]` | Additional applicable categories |
+| `references_notice_id` | `str \| null` | Earlier notice amended or referenced |
+| `contact_info` | `str \| null` | Email and/or phone number(s) |
+| `reference_urls` | `list[str]` | Official portal/reference URLs |
+| `document_language` | `Literal` | Script detection: `en`, `hi`, `hi+en`, `unknown` |
+| `action_items` | `list[str]` | Required documents or action steps |
+| `fee_items` | `list[{label, amount, raw_text}]` | Optional individual fee line items (Week 2) |
+| `total_fee` | `float \| null` | Optional explicit printed total amount — never computed/guessed (Week 2) |
+
+Top-level JSON keys match the Week 2 spec:
+- `fields` — the 21 structured values (`null` when missing/ambiguous/unreadable)
+- `confidence` — `0.0–1.0` per field
+- `validation` — `{ status: "PASSED"|"FAILED"|"WARNING", failed_rules, warning_rules, passed_rules, messages, errors, warnings }`
+- `conflicts` — list of `{ type, field, message, values, evidence }`
+- `evidence` — `{ <field>: { source_text, page } }`
+- `metadata` — grouped operational/diagnostic keys (`status`, `error`, `overall_confidence`, `null_reasons`, `uncertain_fields`, `confidence_details`, `input_metadata`, `raw_text_preview`)
+
+---
+
+## How Confidence Is Calculated (`src/confidence/scorer.py`)
+
+For every non-null field, Nebula combines **4 measurable signals** (no AI self-grading):
+
+```text
+confidence(field) = clamp([0.05, 0.99],
+    0.35 * ocr_confidence        # Tesseract word confidence (0.55*min + 0.45*avg); 1.0 for digital text
+  + 0.20 * format_match          # Regex / ISO calendar / type / range check
+  + 0.30 * multi_pass_agreement  # Full baseline vs. preprocessed pass agreement (exact or difflib ratio)
+  + 0.15 * input_quality         # OpenCV blur (Laplacian), skew, contrast (std), resolution; 1.0 for digital
+)
+```
+
+- Missing/null fields always score `0.0` (with an explicit reason in `metadata.null_reasons`).
+- Any populated field scoring below `UNCERTAIN_CONFIDENCE_THRESHOLD` (default **`0.70`**) is flagged in `metadata.uncertain_fields`.
+- **Confidence is NOT proof of correctness:** a clear digital notice with `Total: 9,500` vs sum `10,000` can score `> 0.95` and still fail validation. Both are reported separately.
+
+---
+
+## Independent Validation Rules (`src/validation/validator.py`)
+
+| Rule ID | Severity | Check |
+| --- | --- | --- |
+| `schema_valid` | `FAILED` | All fields match Pydantic v2 `NoticeFields` |
+| `required_fields_present` | `FAILED` | `notice_id`, `title`, and `issue_date` are non-null |
+| `valid_iso_dates` | `FAILED` | All date values are valid ISO `YYYY-MM-DD` calendar dates |
+| `non_negative_amounts` | `FAILED` | Fee line items and `total_fee` are finite and `>= 0` |
+| `total_matches_fee_sum` | `FAILED` | `abs(total_fee - sum(fee_items)) <= 0.01` when both exist |
+| `issue_before_deadline` | `FAILED` | `deadline_date >= issue_date` |
+| `issue_before_event` | `FAILED` | `event_date >= issue_date` |
+| `no_self_reference` | `FAILED` | `references_notice_id != notice_id` |
+| `deadline_before_event` | `WARNING` | `deadline_date <= event_date` |
+| `date_year_bounds` | `WARNING` | Dates within expected window (`2000–2035`) |
+| `academic_year_consistency` | `WARNING` | `issue_date` year matches academic year in `notice_id` |
+| `date_outlier_year_typo` | `WARNING` | Flags `issue_date` >180 days earlier than median of `all_dates` |
+| `corrigendum_has_reference` | `WARNING` | Corrigendum notices include `references_notice_id` |
+| `valid_notice_id_format` | `WARNING` | Expected identifier characters/length |
+| `valid_contact_format` | `WARNING` | Email or phone recognizable in `contact_info` |
+| `bilingual_ocr_warning` | `WARNING` | Hindi script detected while Tesseract `hin` traineddata is missing |
+
+---
+
+## Setup Instructions
 
 ```powershell
 # Windows PowerShell
 py -3.13 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+winget install UB-Mannheim.TesseractOCR
 ```
 
-*(On macOS/Linux: `python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`)*
+*(Optionally set `TESSERACT_CMD` in `.env` if Tesseract is outside `PATH`. For Hindi/bilingual notices, also install Tesseract's `hin` traineddata.)*
 
-### 2. Tesseract OCR (required for scanned PDFs and image notices)
+---
 
-- **Windows:**
+## Dataset (36 Labelled Samples)
+
+- **24 real SVNIT samples** (clean, noisy, difficult) in `data/manifest.json` from `data/raw/custom/`.
+  - To add more real/redacted notices: drop them in `data/raw/custom/` and run `scripts/build_dataset_variants.py`.
+- **12 privacy-safe synthetic Week 2 samples** (deliberate validation failures, ambiguous venues, blurred/skewed image, and Conflict Pairs A & B) generated by:
   ```powershell
-  winget install UB-Mannheim.TesseractOCR
+  .venv\Scripts\python.exe scripts/build_week2_failure_samples.py
   ```
-- **macOS:** `brew install tesseract`
-- **Ubuntu/Debian:** `sudo apt install tesseract-ocr`
-
-If Tesseract is installed outside `PATH`, copy `.env.example` to `.env` and set `TESSERACT_CMD` (e.g., `C:\Program Files\Tesseract-OCR\tesseract.exe`).
+- Review and mark `"verified_by_human": true` via the Streamlit **Human Label Review** tab.
 
 ---
 
-## Preparing the Dataset (Seeded From Real Notices)
+## Running the Pipeline, Conflict Checker & Evaluation
 
-1. Place your privacy-safe seed notices (`.pdf`, `.png`, `.jpg`, `.txt`) in `data/raw/custom/`. Never commit real personal IDs or private student data.
-2. Generate clean copies plus realistic **noisy** and **difficult** variants (skew, blur, shadows, low contrast, scanned image-only PDFs, text ligature/hyphen noise):
-   ```powershell
-   .venv\Scripts\python.exe scripts/build_dataset_variants.py
-   ```
-3. Manually fill in and verify the expected fields in `data/labels/<tier>/*.json` (do **not** auto-label from extractor output). Set `"verified_by_human": true` as you verify each sample.
-
----
-
-## Running the Pipeline & Evaluation
-
-### Launch the Streamlit Test Lab & Human Label Review UI
 ```powershell
-.venv\Scripts\python.exe -m streamlit run app.py
-```
-- **Test & Demo tab:** upload any notice (or pick a dataset/seed notice), compare Baseline vs. Preprocessed side-by-side, inspect cleaned artifacts, validation flags, confidence bars, and download JSON.
-- **Human Label Review tab:** view each notice side-by-side with an editable 19-field form, validate dates automatically, save directly to `data/labels/`, and track human-verification progress.
-- **Evaluation Summary tab:** view and re-run the Baseline vs. Preprocessed comparison metrics.
-
-### Single unseen file (with preprocessing + saved before/after artifacts)
-```powershell
+# Single notice (dual-pass + confidence + validation + conflicts + evidence)
 .venv\Scripts\python.exe -m src.pipeline --input path/to/notice.pdf --save-preprocessed
-```
 
-### Single file baseline (no preprocessing)
-```powershell
-.venv\Scripts\python.exe -m src.pipeline --input path/to/notice.pdf --no-preprocess
-```
+# Single notice baseline (no preprocessing, single pass)
+.venv\Scripts\python.exe -m src.pipeline --input path/to/notice.pdf --no-preprocess --single-pass
 
-### Dataset evaluation (baseline vs. preprocessed, saves `reports/eval_summary.json`)
-```powershell
+# Compare two notices for cross-document conflicts
+.venv\Scripts\python.exe -m src.pipeline --compare data/raw/conflict_pair/w2_syn_09_pairA_original_seminar.pdf data/raw/conflict_pair/w2_syn_10_pairA_corrigendum_seminar.pdf
+
+# Batch auto-grouping & cross-document conflict detection
+.venv\Scripts\python.exe -m src.pipeline --batch data/manifest.json --output reports/batch_conflicts.json
+
+# Full evaluation + Week 2 high-confidence wrong-output audit
 .venv\Scripts\python.exe -m src.pipeline --eval --save-preprocessed
-```
 
-### Run automated tests
-```powershell
+# Streamlit Verification Lab & Conflict Checker UI
+.venv\Scripts\python.exe -m streamlit run app.py
+
+# Automated test suite
 .venv\Scripts\python.exe -m pytest -v
 ```
 
 ---
 
-## Week 1 Buddy-Check Checklist
+## Buddy Check
 
-Before the mentor review, have a teammate (who did not write that module) verify:
-
-- [ ] Clean `.venv` install reproduces `pytest -v` with zero unexpected failures.
-- [ ] Running `--input` on an **unseen notice** outputs valid structured JSON conforming to the 19-field schema.
-- [ ] Running with `--save-preprocessed` creates readable debug artifacts under `artifacts/preprocessed/` while leaving the original raw input byte-for-byte unchanged.
-- [ ] Running on an **empty file**, **corrupted PDF**, and **unsupported extension** (e.g. `.zip`) returns structured JSON with `"status": "error"` and clear error codes (no uncaught tracebacks).
-- [ ] Running `--eval` uses the exact same labelled samples and comparison rules for both baseline and preprocessed passes, counts missing/wrong/hallucinated fields as errors, and writes `reports/eval_summary.json`.
-- [ ] Dataset has **20+ manually verified labelled samples** covering clean, noisy, and difficult cases with zero real personal data.
-
----
-
-## Git Workflow
-
-- Work on short-lived branches (e.g., `geet-week1/core-pipeline`).
-- Keep commits small and focused per module/task.
-- Open a pull request for a teammate buddy check before merging into `main`.
+See [CHECKS.md](CHECKS.md) for the Week 2 teammate verification table (`checker`, `date`, `module`, `input`, `expected result`, `actual result`, `fix`).

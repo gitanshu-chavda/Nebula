@@ -9,6 +9,18 @@ from typing import Optional
 import cv2
 import numpy as np
 
+from src.config import (
+    QUALITY_BLUR_GOOD,
+    QUALITY_BLUR_LOW,
+    QUALITY_CONTRAST_GOOD,
+    QUALITY_CONTRAST_LOW,
+    QUALITY_GOOD_WIDTH,
+    QUALITY_MIN_WIDTH,
+    QUALITY_SKEW_MAX_DEG,
+    QUALITY_SKEW_WARN_DEG,
+)
+from src.schemas import ImageQualityMetrics
+
 
 @dataclass
 class ImageCleanResult:
@@ -285,3 +297,88 @@ def save_artifact(image: np.ndarray, output_dir: Path, stem: str, suffix: str = 
     """Persist a preprocessed image artifact for mentor demo inspection."""
     output_path = output_dir / f"{stem}{suffix}"
     return save_image_cv2(image, output_path)
+
+
+def _clamp01(value: float) -> float:
+    return max(0.0, min(1.0, value))
+
+
+def _linear_score(value: float, low: float, good: float) -> float:
+    if good <= low:
+        return 1.0
+    return _clamp01((value - low) / (good - low))
+
+
+def measure_image_quality(image: np.ndarray) -> ImageQualityMetrics:
+    """Measure blur, skew, contrast, and resolution of an image using OpenCV."""
+    if image is None or image.size == 0:
+        return ImageQualityMetrics(quality_score=0.0, flags=["empty_image"])
+
+    h, w = image.shape[:2]
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
+
+    # 1. Sharpness via variance of Laplacian
+    blur_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+    blur_norm = _linear_score(blur_var, QUALITY_BLUR_LOW * 0.5, QUALITY_BLUR_GOOD)
+
+    # 2. Absolute skew angle in degrees
+    skew_abs = abs(float(estimate_skew_angle(gray)))
+    if skew_abs <= QUALITY_SKEW_WARN_DEG:
+        skew_norm = 1.0
+    else:
+        skew_norm = 1.0 - _linear_score(skew_abs, QUALITY_SKEW_WARN_DEG, QUALITY_SKEW_MAX_DEG)
+
+    # 3. Contrast via grayscale standard deviation
+    contrast_std = float(np.std(gray))
+    contrast_norm = _linear_score(contrast_std, QUALITY_CONTRAST_LOW * 0.6, QUALITY_CONTRAST_GOOD)
+
+    # 4. Horizontal resolution
+    res_norm = _linear_score(float(w), float(QUALITY_MIN_WIDTH) * 0.5, float(QUALITY_GOOD_WIDTH))
+
+    flags: list[str] = []
+    if blur_var < QUALITY_BLUR_LOW:
+        flags.append("blurry")
+    if skew_abs >= QUALITY_SKEW_WARN_DEG:
+        flags.append("skewed")
+    if contrast_std < QUALITY_CONTRAST_LOW:
+        flags.append("low_contrast")
+    if w < QUALITY_MIN_WIDTH:
+        flags.append("low_resolution")
+
+    # Weighted quality score (blur and skew hurt OCR most)
+    combined = (
+        0.35 * blur_norm
+        + 0.25 * skew_norm
+        + 0.20 * contrast_norm
+        + 0.20 * res_norm
+    )
+    return ImageQualityMetrics(
+        blur_score=round(blur_var, 2),
+        skew_deg=round(skew_abs, 2),
+        contrast_score=round(contrast_std, 2),
+        width_px=int(w),
+        height_px=int(h),
+        quality_score=round(_clamp01(combined), 4),
+        flags=flags,
+    )
+
+
+def combine_image_quality(metrics_list: list[ImageQualityMetrics]) -> Optional[ImageQualityMetrics]:
+    """Aggregate quality metrics across multiple scanned PDF pages (worst-weighted mean)."""
+    if not metrics_list:
+        return None
+    if len(metrics_list) == 1:
+        return metrics_list[0]
+    n = len(metrics_list)
+    flags = sorted({flag for m in metrics_list for flag in m.flags})
+    avg_q = sum(m.quality_score for m in metrics_list) / n
+    min_q = min(m.quality_score for m in metrics_list)
+    return ImageQualityMetrics(
+        blur_score=round(sum(m.blur_score for m in metrics_list) / n, 2),
+        skew_deg=round(max(m.skew_deg for m in metrics_list), 2),
+        contrast_score=round(sum(m.contrast_score for m in metrics_list) / n, 2),
+        width_px=min(m.width_px for m in metrics_list),
+        height_px=min(m.height_px for m in metrics_list),
+        quality_score=round(0.6 * avg_q + 0.4 * min_q, 4),
+        flags=flags,
+    )

@@ -1,0 +1,41 @@
+{
+  "_meta": {
+    "sample_id": "w2_syn_09_pairA_original_seminar",
+    "seed_source": "synthetic_week2_privacy_safe",
+    "noise_notes": "Original notice for Conflict Pair A (Hall A, 2026-12-24).",
+    "verified_by_human": false,
+    "notes": "Synthetic Week 2 sample. Review expected output and set verified_by_human=true after checking.",
+    "pair_id": "pair_a",
+    "expected_validation_status": "PASSED",
+    "expected_failed_rules": [],
+    "expected_conflicts_present": false
+  },
+  "fields": {
+    "notice_id": "SYN/EVT/2026/100",
+    "title": "AI Safety Seminar",
+    "issuing_department": "Academic Section",
+    "issue_date": "2026-12-05",
+    "event_date": "2026-12-24",
+    "event_time": "02:00 PM - 04:00 PM",
+    "venue": "Hall A",
+    "venues": [
+      "Hall A"
+    ],
+    "deadline_date": null,
+    "deadlines": [],
+    "all_dates": [
+      "2026-12-05",
+      "2026-12-24"
+    ],
+    "target_audience": "All B.Tech Students",
+    "category": "event",
+    "secondary_categories": [],
+    "references_notice_id": null,
+    "contact_info": "events@demo-univ.edu",
+    "reference_urls": [],
+    "document_language": "en",
+    "action_items": [],
+    "fee_items": [],
+    "total_fee": null
+  }
+}

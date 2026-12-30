@@ -8,9 +8,11 @@ from pathlib import Path
 from src.ui_helpers import (
     confidence_tier,
     format_deadlines_text,
+    format_fee_items_text,
     format_field_value,
     load_label_file,
     parse_deadlines_text,
+    parse_fee_items_text,
     parse_lines_input,
     render_document_preview,
     save_label_file,
@@ -49,6 +51,19 @@ def test_parse_and_format_deadlines_text() -> None:
 
 def test_parse_lines_input_strips_blanks() -> None:
     assert parse_lines_input("  Item 1 \n\n  Item 2\n   ") == ["Item 1", "Item 2"]
+
+
+def test_parse_and_format_fee_items_text() -> None:
+    raw = "Tuition Fee | Rs. 8,000\nLab Fee | 1000\n"
+    parsed, err = parse_fee_items_text(raw)
+    assert err is None
+    assert len(parsed) == 2
+    assert parsed[0]["amount"] == 8000.0
+    assert "Tuition Fee | 8000.0" in format_fee_items_text(parsed)
+
+    bad, bad_err = parse_fee_items_text("Broken line without pipe")
+    assert bad == []
+    assert bad_err is not None
 
 
 def test_save_and_load_label_file_validates_schema(tmp_path: Path) -> None:

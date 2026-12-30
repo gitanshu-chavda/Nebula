@@ -1,0 +1,57 @@
+{
+  "_meta": {
+    "sample_id": "w2_syn_11_pairB_mess_v1",
+    "seed_source": "synthetic_week2_privacy_safe",
+    "noise_notes": "Conflict Pair B doc 1: deadline 2026-12-18, total Rs. 15,000.",
+    "verified_by_human": false,
+    "notes": "Synthetic Week 2 sample. Review expected output and set verified_by_human=true after checking.",
+    "pair_id": "pair_b",
+    "expected_validation_status": "PASSED",
+    "expected_failed_rules": [],
+    "expected_conflicts_present": false
+  },
+  "fields": {
+    "notice_id": "SYN/MESS/2026/200",
+    "title": "Winter Mess Advance Fee",
+    "issuing_department": "Hostel Section",
+    "issue_date": "2026-12-01",
+    "event_date": null,
+    "event_time": null,
+    "venue": null,
+    "venues": [],
+    "deadline_date": "2026-12-18",
+    "deadlines": [
+      {
+        "date": "2026-12-18",
+        "label": "primary"
+      }
+    ],
+    "all_dates": [
+      "2026-12-01",
+      "2026-12-18"
+    ],
+    "target_audience": null,
+    "category": "deadline",
+    "secondary_categories": [
+      "academic"
+    ],
+    "references_notice_id": null,
+    "contact_info": null,
+    "reference_urls": [],
+    "document_language": "en",
+    "action_items": [],
+    "fee_items": [
+      {
+        "label": "Mess Charge",
+        "amount": 14000.0,
+        "raw_text": "Mess Charge: Rs. 14,000"
+      },
+      {
+        "label": "Maintenance Fee",
+        "amount": 1000.0,
+        "raw_text": "Maintenance Fee: Rs. 1,000"
+      }
+    ],
+    "total_fee": 15000.0
+  }
+}

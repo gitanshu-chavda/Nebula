@@ -1,0 +1,41 @@
+{
+  "_meta": {
+    "sample_id": "w2_syn_08_blur_skew_low_quality",
+    "seed_source": "synthetic_week2_privacy_safe",
+    "noise_notes": "Heavily blurred, skewed, low-contrast synthetic image notice to test input_quality signal.",
+    "verified_by_human": false,
+    "notes": "Synthetic Week 2 sample. Review expected output and set verified_by_human=true after checking.",
+    "pair_id": null,
+    "expected_validation_status": "PASSED",
+    "expected_failed_rules": [],
+    "expected_conflicts_present": false
+  },
+  "fields": {
+    "notice_id": "SYN/IMG/2026/08",
+    "title": "Annual Technical Symposium",
+    "issuing_department": "Academic Section",
+    "issue_date": "2026-12-11",
+    "event_date": "2026-12-28",
+    "event_time": "10:00 AM - 04:00 PM",
+    "venue": "Seminar Hall C",
+    "venues": [
+      "Seminar Hall C"
+    ],
+    "deadline_date": null,
+    "deadlines": [],
+    "all_dates": [
+      "2026-12-11",
+      "2026-12-28"
+    ],
+    "target_audience": null,
+    "category": "event",
+    "secondary_categories": [],
+    "references_notice_id": null,
+    "contact_info": "symp@demo-univ.edu",
+    "reference_urls": [],
+    "document_language": "en",
+    "action_items": [],
+    "fee_items": [],
+    "total_fee": null
+  }
+}

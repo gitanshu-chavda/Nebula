@@ -1,0 +1,52 @@
+{
+  "_meta": {
+    "sample_id": "w2_syn_05_bad_chronology",
+    "seed_source": "synthetic_week2_privacy_safe",
+    "noise_notes": "Deadline and event date both occur BEFORE issue_date.",
+    "verified_by_human": false,
+    "notes": "Synthetic Week 2 sample. Review expected output and set verified_by_human=true after checking.",
+    "pair_id": null,
+    "expected_validation_status": "FAILED",
+    "expected_failed_rules": [
+      "issue_before_deadline",
+      "issue_before_event"
+    ],
+    "expected_conflicts_present": true
+  },
+  "fields": {
+    "notice_id": "SYN/CHR/2026/05",
+    "title": "Practical Viva Schedule",
+    "issuing_department": "Examination Cell",
+    "issue_date": "2026-12-20",
+    "event_date": "2026-12-15",
+    "event_time": null,
+    "venue": "Seminar Hall A",
+    "venues": [
+      "Seminar Hall A"
+    ],
+    "deadline_date": "2026-12-10",
+    "deadlines": [
+      {
+        "date": "2026-12-10",
+        "label": "primary"
+      }
+    ],
+    "all_dates": [
+      "2026-12-20",
+      "2026-12-10",
+      "2026-12-15"
+    ],
+    "target_audience": null,
+    "category": "exam",
+    "secondary_categories": [
+      "deadline"
+    ],
+    "references_notice_id": null,
+    "contact_info": null,
+    "reference_urls": [],
+    "document_language": "en",
+    "action_items": [],
+    "fee_items": [],
+    "total_fee": null
+  }
+}

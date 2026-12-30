@@ -1,0 +1,51 @@
+{
+  "_meta": {
+    "sample_id": "w2_syn_03_fee_negative_amount",
+    "seed_source": "synthetic_week2_privacy_safe",
+    "noise_notes": "Deliberate negative fee amount (-500).",
+    "verified_by_human": false,
+    "notes": "Synthetic Week 2 sample. Review expected output and set verified_by_human=true after checking.",
+    "pair_id": null,
+    "expected_validation_status": "FAILED",
+    "expected_failed_rules": [
+      "non_negative_amounts"
+    ],
+    "expected_conflicts_present": false
+  },
+  "fields": {
+    "notice_id": "SYN/FEE/2026/03",
+    "title": "Lab Fee Adjustment Notice",
+    "issuing_department": "Academic Section",
+    "issue_date": "2026-12-03",
+    "event_date": null,
+    "event_time": null,
+    "venue": null,
+    "venues": [],
+    "deadline_date": null,
+    "deadlines": [],
+    "all_dates": [
+      "2026-12-03"
+    ],
+    "target_audience": null,
+    "category": "academic",
+    "secondary_categories": [],
+    "references_notice_id": null,
+    "contact_info": "academic@demo-univ.edu",
+    "reference_urls": [],
+    "document_language": "en",
+    "action_items": [],
+    "fee_items": [
+      {
+        "label": "Tuition Fee",
+        "amount": 5000.0,
+        "raw_text": "Tuition Fee: Rs. 5,000"
+      },
+      {
+        "label": "Lab Fee",
+        "amount": -500.0,
+        "raw_text": "Lab Fee: -Rs. 500"
+      }
+    ],
+    "total_fee": 4500.0
+  }
+}

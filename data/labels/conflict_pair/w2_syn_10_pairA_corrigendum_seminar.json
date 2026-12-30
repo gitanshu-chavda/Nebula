@@ -1,0 +1,43 @@
+{
+  "_meta": {
+    "sample_id": "w2_syn_10_pairA_corrigendum_seminar",
+    "seed_source": "synthetic_week2_privacy_safe",
+    "noise_notes": "Corrigendum to SYN/EVT/2026/100 changing venue to Hall B and date to 2026-12-27.",
+    "verified_by_human": false,
+    "notes": "Synthetic Week 2 sample. Review expected output and set verified_by_human=true after checking.",
+    "pair_id": "pair_a",
+    "expected_validation_status": "PASSED",
+    "expected_failed_rules": [],
+    "expected_conflicts_present": false
+  },
+  "fields": {
+    "notice_id": "SYN/EVT/2026/105",
+    "title": "Corrigendum - AI Safety Seminar",
+    "issuing_department": "Academic Section",
+    "issue_date": "2026-12-12",
+    "event_date": "2026-12-27",
+    "event_time": "02:00 PM - 04:00 PM",
+    "venue": "Hall B",
+    "venues": [
+      "Hall B"
+    ],
+    "deadline_date": null,
+    "deadlines": [],
+    "all_dates": [
+      "2026-12-12",
+      "2026-12-27"
+    ],
+    "target_audience": "All B.Tech Students",
+    "category": "corrigendum",
+    "secondary_categories": [
+      "event"
+    ],
+    "references_notice_id": "SYN/EVT/2026/100",
+    "contact_info": "events@demo-univ.edu",
+    "reference_urls": [],
+    "document_language": "en",
+    "action_items": [],
+    "fee_items": [],
+    "total_fee": null
+  }
+}
